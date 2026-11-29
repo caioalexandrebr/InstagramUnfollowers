@@ -4,6 +4,17 @@ Fork de [davidarroyo1234/InstagramUnfollowers](https://github.com/davidarroyo123
 com melhorias próprias: busca de contas com poucos seguidores em comum,
 português do Brasil como idioma padrão, temas de cor (Dracula como padrão) e outras.
 
+## Usar
+
+Página: **https://caioalexandrebr.github.io/InstagramUnfollowers/**
+
+- **Copy code**: copia o script; cole no console (F12) com o instagram.com aberto.
+- **Bookmarklet**: arraste o botão para a barra de favoritos; no instagram.com, um
+  clique no favorito já roda o script.
+
+A página se atualiza sozinha a cada push no `master` (workflow
+"Build and update pages", em GitHub Actions). Leva uns 2 minutos.
+
 ## Como está montado
 
 | Nome | Aponta para | Uso |
