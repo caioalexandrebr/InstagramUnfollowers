@@ -67,6 +67,11 @@ export const ptBR: Readonly<Record<TranslationKey, string>> = {
   // Settings
   settingsTitle: "Configurações",
   language: "Idioma",
+  theme: "Tema",
+  themeDracula: "Dracula",
+  themeOriginal: "Original",
+  themeViolet: "Violeta",
+  themeGraphite: "Grafite azul",
   timeBetweenSearchCycles: "Tempo padrão entre ciclos de busca",
   timeToWaitAfterFiveCycles: "Tempo padrão de espera a cada cinco ciclos de busca",
   timeBetweenUnfollows: "Tempo padrão entre cada deixar de seguir",

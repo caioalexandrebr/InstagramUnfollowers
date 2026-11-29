@@ -80,6 +80,11 @@ export const translations = {
     // Settings
     settingsTitle: "Settings",
     language: "Language",
+    theme: "Theme",
+    themeDracula: "Dracula",
+    themeOriginal: "Original",
+    themeViolet: "Violet",
+    themeGraphite: "Graphite blue",
     timeBetweenSearchCycles: "Default time between search cycles",
     timeToWaitAfterFiveCycles: "Default time to wait after five search cycles",
     timeBetweenUnfollows: "Default time between unfollows",
@@ -223,6 +228,11 @@ export const translations = {
     // Settings
     settingsTitle: "Configuración",
     language: "Idioma",
+    theme: "Tema",
+    themeDracula: "Dracula",
+    themeOriginal: "Original",
+    themeViolet: "Violeta",
+    themeGraphite: "Grafito azul",
     timeBetweenSearchCycles: "Tiempo entre ciclos de búsqueda",
     timeToWaitAfterFiveCycles: "Tiempo de espera tras cinco ciclos de búsqueda",
     timeBetweenUnfollows: "Tiempo entre cada unfollow",

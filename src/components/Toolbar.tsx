@@ -7,6 +7,7 @@ import { Timings } from "../model/timings";
 import { Logo } from "./icons/Logo";
 import { UserNode } from "../model/user";
 import { Language, nextLanguage, switchLanguageHint, t } from "../utils/i18n";
+import { Theme } from "../utils/theme";
 
 interface ToolBarProps {
   isActiveProcess: boolean;
@@ -20,6 +21,8 @@ interface ToolBarProps {
   onWhitelistUpdate: (users: readonly UserNode[]) => void;
   lang: Language;
   onLanguageChange: (lang: Language) => void;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
 }
 
 export const Toolbar = ({
@@ -34,6 +37,8 @@ export const Toolbar = ({
   onWhitelistUpdate,
   lang,
   onLanguageChange,
+  theme,
+  onThemeChange,
 }: ToolBarProps) => {
 
   const [settingMenu, setSettingMenu] = useState(false);
@@ -233,6 +238,8 @@ export const Toolbar = ({
           onWhitelistUpdate={onWhitelistUpdate}
           lang={lang}
           onLanguageChange={onLanguageChange}
+          theme={theme}
+          onThemeChange={onThemeChange}
         />
       )}
 

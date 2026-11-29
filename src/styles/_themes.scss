@@ -1,0 +1,340 @@
+// Color themes (fork-only). main.scss stays as the original project wrote it;
+// this file, loaded last, routes its fixed colors through CSS variables and
+// swaps the variables per theme. Keeping it separate means updates from the
+// original project rarely conflict here.
+//
+// Roles of the variables main.scss already uses:
+//   --amber accent · --cyan info · --rose danger · --green success
+//   --surface* backgrounds · --text / --muted text · --line borders
+//
+// The theme is picked in Settings (src/utils/theme.ts) and set as
+// `data-theme` on <main class="iu">.
+
+// Same as rgba() with an alpha, but for a CSS variable.
+@function tint($name, $alpha) {
+    @return color-mix(in srgb, var(--#{$name}) $alpha, transparent);
+}
+
+// ---------------------------------------------------------------------------
+// Palettes
+// ---------------------------------------------------------------------------
+
+// Defaults: the original look. Tokens main.scss does not define yet.
+html .iu {
+    --surface-deep: #12110f;
+    --accent-hover: #f0b44b;
+    --on-accent: #16130d;
+    --on-info: #0b2826;
+    --danger-text: #ff9b93;
+    --success-text: #b9f4ac;
+    --modal-bg: #1c1a17;
+    --page-start: #10100f;
+    --page-mid: #191714;
+    --page-end: #111;
+}
+
+// Official Dracula palette (draculatheme.com, MIT).
+html .iu[data-theme="dracula"] {
+    --surface: #282a36;
+    --surface-raised: #343746;
+    --surface-soft: #3a3d4f;
+    --surface-deep: #21222c;
+    --text: #f8f8f2;
+    --muted: #a3abcf;
+    --line: rgba(98, 114, 164, 0.38);
+    --amber: #bd93f9;
+    --accent-hover: #caa8fb;
+    --on-accent: #21222c;
+    --cyan: #8be9fd;
+    --on-info: #21222c;
+    --rose: #ff5555;
+    --danger-text: #ff8080;
+    --green: #50fa7b;
+    --success-text: #50fa7b;
+    --modal-bg: #282a36;
+    --page-start: #1e1f29;
+    --page-mid: #282a36;
+    --page-end: #21222c;
+}
+
+// Neutral gray with a violet accent.
+html .iu[data-theme="violet"] {
+    --surface: #1e1e1e;
+    --surface-raised: #282828;
+    --surface-soft: #303030;
+    --surface-deep: #161616;
+    --text: #e8e8e8;
+    --muted: #a0a0a0;
+    --line: rgba(255, 255, 255, 0.12);
+    --amber: #7d69cb;
+    --accent-hover: #8f7dd6;
+    --on-accent: #ffffff;
+    --cyan: #59a6cf;
+    --on-info: #0f1d24;
+    --rose: #e5534b;
+    --danger-text: #f08a84;
+    --green: #6cc070;
+    --success-text: #9be09e;
+    --modal-bg: #242424;
+    --page-start: #191919;
+    --page-mid: #1e1e1e;
+    --page-end: #171717;
+}
+
+// Cool graphite with a blue accent.
+html .iu[data-theme="graphite"] {
+    --surface: #1b1f24;
+    --surface-raised: #242a31;
+    --surface-soft: #2b323a;
+    --surface-deep: #15191d;
+    --text: #e6edf3;
+    --muted: #8b96a5;
+    --line: rgba(139, 150, 165, 0.25);
+    --amber: #4c8dff;
+    --accent-hover: #6a9fff;
+    --on-accent: #ffffff;
+    --cyan: #56c2d6;
+    --on-info: #0b2228;
+    --rose: #f0706a;
+    --danger-text: #ff9b93;
+    --green: #7ec699;
+    --success-text: #a9e2bd;
+    --modal-bg: #20252b;
+    --page-start: #15191d;
+    --page-mid: #1b1f24;
+    --page-end: #13161a;
+}
+
+// ---------------------------------------------------------------------------
+// The redesign layer of main.scss (`.iu ...`), same selectors, colors as
+// variables. With the default values above the original theme looks the same.
+// ---------------------------------------------------------------------------
+
+html .iu {
+    background:
+        radial-gradient(circle at 15% 20%, tint(amber, 16%), transparent 32rem),
+        radial-gradient(circle at 86% 12%, tint(cyan, 12%), transparent 30rem),
+        linear-gradient(135deg, var(--page-start) 0%, var(--page-mid) 52%, var(--page-end) 100%);
+}
+
+.iu .app-header {
+    background: tint(surface-deep, 82%);
+}
+
+.iu .app-header .logo svg {
+    filter: drop-shadow(0 8px 18px tint(amber, 20%));
+}
+
+.iu .app-header .logo svg circle:first-child {
+    fill: var(--amber);
+}
+
+.iu .app-header .logo svg circle,
+.iu .app-header .logo svg ellipse {
+    fill: var(--surface);
+}
+
+.iu .app-header .logo svg rect {
+    fill: var(--cyan);
+}
+
+.iu button.copy-list:hover,
+.iu .button-secondary:hover,
+.iu .btn:hover {
+    background: tint(amber, 14%) !important;
+    border-color: tint(amber, 45%) !important;
+}
+
+.iu .icon-button {
+    background: tint(cyan, 10%);
+}
+
+.iu .app-header .search-bar:focus {
+    outline: 2px solid tint(cyan, 32%);
+    border-color: tint(cyan, 72%);
+}
+
+.iu .progressbar {
+    background: tint(text, 8%);
+}
+
+.iu .progressbar::after {
+    box-shadow: 0 0 16px tint(amber, 50%);
+}
+
+.iu .eyebrow {
+    border: 1px solid tint(cyan, 30%);
+    background: tint(cyan, 8%);
+}
+
+html .iu button.run-scan {
+    border: 1px solid tint(amber, 50%);
+    color: var(--on-accent);
+    box-shadow: 0 18px 50px tint(amber, 24%);
+}
+
+html .iu button.run-scan:hover {
+    background: var(--accent-hover);
+}
+
+.iu .launch-panel::before {
+    border: 1px solid tint(text, 8%);
+}
+
+.iu .scan-orbit {
+    border: 1px solid tint(cyan, 16%);
+}
+
+.iu .scan-orbit span {
+    box-shadow: 0 0 22px tint(cyan, 80%);
+}
+
+.iu .signal-card {
+    background: tint(surface, 84%);
+}
+
+.iu .app-sidebar {
+    background: tint(surface-deep, 72%);
+}
+
+.iu .button-secondary.danger-text {
+    color: var(--danger-text) !important;
+}
+
+.iu .sidebar-summary {
+    border: 1px solid tint(amber, 24%);
+    background: tint(amber, 7%);
+}
+
+.iu .summary-item {
+    border-top: 1px solid tint(text, 8%);
+}
+
+.iu .button-pause {
+    background: tint(cyan, 12%) !important;
+    border-color: tint(cyan, 30%) !important;
+}
+
+.iu button.unfollow {
+    border: 1px solid tint(rose, 46%) !important;
+    box-shadow: 0 16px 42px tint(rose, 16%);
+}
+
+.iu .tabs-container {
+    background: tint(surface-deep, 74%);
+}
+
+.iu .tabs-container .tab-active {
+    background: tint(amber, 14%);
+    border-color: tint(amber, 42%);
+}
+
+.iu .results-container .result-item:hover {
+    border-color: tint(cyan, 32%);
+}
+
+.iu .results-container .result-item .avatar-container .avatar {
+    border: 1px solid tint(text, 18%);
+}
+
+.iu .verified-badge {
+    color: var(--on-info);
+}
+
+.iu .private-indicator {
+    border-color: tint(green, 55%) !important;
+    color: var(--success-text) !important;
+}
+
+.iu .toast {
+    border: 1px solid tint(amber, 32%);
+    background: var(--text);
+    color: var(--surface);
+}
+
+.iu .setting-menu {
+    background: var(--modal-bg);
+}
+
+.iu .row,
+.iu .whitelist-message,
+.iu .whitelist-info {
+    border: 1px solid tint(text, 12%);
+}
+
+.iu .warning-container {
+    border-color: tint(rose, 34%) !important;
+    background: tint(rose, 8%) !important;
+}
+
+// ---------------------------------------------------------------------------
+// Older layer of main.scss with fixed iOS-style colors that still win over
+// the redesign (unfollow button, summary title...). The original theme keeps
+// them as they are. Whitelist buttons are left out: they carry `.btn`, whose
+// neutral style already wins.
+// ---------------------------------------------------------------------------
+
+@each $theme in "dracula", "violet", "graphite" {
+    html .iu[data-theme="#{$theme}"] {
+        button.unfollow {
+            background-color: var(--rose) !important;
+
+            &:hover {
+                background-color: color-mix(in srgb, var(--rose) 82%, black) !important;
+            }
+        }
+
+        .app-sidebar .sidebar-whitelist-action {
+            background: tint(amber, 16%);
+            border-color: tint(amber, 32%);
+            color: color-mix(in srgb, var(--amber) 60%, var(--text));
+        }
+
+        .sidebar-pagination .pagination-controls a:hover {
+            color: var(--amber);
+        }
+
+        .sidebar-summary h4 {
+            color: var(--amber);
+        }
+
+        .whitelist-manager {
+            .whitelist-message.success {
+                background-color: tint(green, 15%);
+                border: 1px solid tint(green, 30%);
+                color: var(--success-text);
+            }
+
+            .whitelist-message.error {
+                background-color: tint(rose, 15%);
+                border: 1px solid tint(rose, 30%);
+                color: var(--danger-text);
+            }
+
+            .whitelist-actions {
+                .import-section .import-mode label input[type="radio"] {
+                    accent-color: var(--amber);
+                }
+            }
+
+            .paste-whitelist-box {
+                .paste-whitelist-textarea:focus {
+                    border-color: var(--cyan);
+                }
+            }
+
+            .whitelist-info {
+                background-color: tint(cyan, 8%);
+                border: 1px solid tint(cyan, 20%);
+
+                .info-text {
+                    color: color-mix(in srgb, var(--cyan) 70%, var(--text));
+
+                    strong {
+                        color: var(--cyan);
+                    }
+                }
+            }
+        }
+    }
+}

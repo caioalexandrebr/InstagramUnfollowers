@@ -60,6 +60,7 @@ import { Unfollowing } from "./components/Unfollowing";
 import { Timings } from "./model/timings";
 import { applyUnfollowToMutualsCache, removeLegacyFollowingCache, setStorageErrorListener, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
 import { getInitialLanguage, Language, saveLanguage, t } from "./utils/i18n";
+import { loadTheme, saveTheme, Theme } from "./utils/theme";
 
 const LOCAL_PREVIEW_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const isLocalPreview = LOCAL_PREVIEW_HOSTS.has(location.hostname);
@@ -172,6 +173,7 @@ function App() {
   );
 
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
 
   // Free the space older builds used, and say so when progress cannot be saved.
   useEffect(() => {
@@ -198,6 +200,11 @@ function App() {
     stopRequestedRef.current = true;
     scanningPausedRef.current = false;
     setScanningPaused(false);
+  };
+
+  const handleThemeChange = (newTheme: Theme) => {
+    setTheme(newTheme);
+    saveTheme(newTheme);
   };
 
   const handleLanguageChange = (newLang: Language) => {
@@ -1307,7 +1314,7 @@ function App() {
   const showScanWarning = state.status === "scanning" && state.results.length === 0;
 
   return (
-    <main id="main" role="main" className={`iu ${showScanWarning ? "has-scan-warning" : ""}`}>
+    <main id="main" role="main" className={`iu ${showScanWarning ? "has-scan-warning" : ""}`} data-theme={theme}>
       <section className="overlay">
         <Toolbar
           state={state}
@@ -1321,6 +1328,8 @@ function App() {
           onWhitelistUpdate={onWhitelistUpdate}
           lang={lang}
           onLanguageChange={handleLanguageChange}
+          theme={theme}
+          onThemeChange={handleThemeChange}
         ></Toolbar>
 
         {markup}

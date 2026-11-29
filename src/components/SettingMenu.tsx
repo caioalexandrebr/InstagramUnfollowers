@@ -4,6 +4,7 @@ import { UserNode } from "../model/user";
 import { WhitelistManager } from "./WhitelistManager";
 import { DEFAULT_USERS_PER_SEARCH_CYCLE } from "../constants/constants";
 import { Language, LANGUAGES, t } from "../utils/i18n";
+import { Theme, THEMES } from "../utils/theme";
 
 interface SettingMenuProps {
   setSettingState: (state: boolean) => void;
@@ -13,6 +14,8 @@ interface SettingMenuProps {
   onWhitelistUpdate: (users: readonly UserNode[]) => void;
   lang: Language;
   onLanguageChange: (lang: Language) => void;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
 }
 
 export const SettingMenu = ({
@@ -23,6 +26,8 @@ export const SettingMenu = ({
   onWhitelistUpdate,
   lang,
   onLanguageChange,
+  theme,
+  onThemeChange,
 }: SettingMenuProps) => {
   const [timeBetweenSearchCycles, setTimeBetweenSearchCycles] = useState(currentTimings.timeBetweenSearchCycles);
   const [timeToWaitAfterFiveSearchCycles, setTimeToWaitAfterFiveSearchCycles] = useState(currentTimings.timeToWaitAfterFiveSearchCycles);
@@ -73,6 +78,25 @@ export const SettingMenu = ({
                 >
                   {LANGUAGES.map(l => (
                     <option key={l.code} value={l.code} style={{ background: "#222" }}>{l.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="row">
+                <label className="minimun-width">{t(lang, "theme")}</label>
+                <select
+                  style={{
+                    background: "rgba(255, 255, 255, 0.1)",
+                    color: "#fff",
+                    border: "1px solid rgba(255, 255, 255, 0.2)",
+                    borderRadius: "4px",
+                    padding: "4px 8px",
+                  }}
+                  value={theme}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onThemeChange(e.currentTarget.value as Theme)}
+                >
+                  {THEMES.map(option => (
+                    <option key={option.id} value={option.id} style={{ background: "#222" }}>{t(lang, option.labelKey)}</option>
                   ))}
                 </select>
               </div>

@@ -2,7 +2,7 @@
 
 Fork de [davidarroyo1234/InstagramUnfollowers](https://github.com/davidarroyo1234/InstagramUnfollowers)
 com melhorias próprias: busca de contas com poucos seguidores em comum,
-português do Brasil como idioma padrão e outras.
+português do Brasil como idioma padrão, temas de cor (Dracula como padrão) e outras.
 
 ## Como está montado
 
@@ -44,6 +44,17 @@ Ele para antes de enviar qualquer coisa se:
   `Language`, `LANGUAGES` e `dictionaries` no `i18n.ts`.
 - O padrão é `DEFAULT_LANGUAGE` em `i18n.ts`. O script abre no idioma salvo; sem
   idioma salvo, no idioma do navegador; se o navegador não for pt, en ou es, em pt-BR.
+
+## Temas
+
+- Escolha em Configurações → Tema. Fica salvo no navegador.
+- Paletas em `src/styles/_themes.scss`; lista e padrão (`DEFAULT_THEME`) em `src/utils/theme.ts`.
+- O `main.scss` do original não é mexido: o `_themes.scss`, carregado por último,
+  troca as cores fixas dele por variáveis. Se o original mudar o CSS e alguma cor
+  parar de seguir o tema, o ajuste é nesse arquivo.
+- Para um tema novo: copie um bloco `html .iu[data-theme="..."]`, troque as cores,
+  some o nome no `@each` do fim do arquivo e registre em `THEMES` (com os textos
+  `theme...` em `i18n.ts` e `pt-BR.ts`).
 
 ## Mandar uma melhoria para o projeto original
 
