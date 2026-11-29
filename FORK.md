@@ -15,6 +15,12 @@ Página: **https://caioalexandrebr.github.io/InstagramUnfollowers/**
 A página se atualiza sozinha a cada push no `master` (workflow
 "Build and update pages", em GitHub Actions). Leva uns 2 minutos.
 
+Se um push não publicar: em fork, o GitHub só roda workflows depois que o dono
+clica em "I understand my workflows, go ahead and enable them" na aba
+[Actions](https://github.com/caioalexandrebr/InstagramUnfollowers/actions)
+(precisa estar logado). Para publicar na mão:
+`gh workflow run "Build and update pages" -R caioalexandrebr/InstagramUnfollowers`
+
 ## Como está montado
 
 | Nome | Aponta para | Uso |
