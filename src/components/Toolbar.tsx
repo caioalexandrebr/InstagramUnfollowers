@@ -6,7 +6,7 @@ import { SettingIcon } from "./icons/SettingIcon";
 import { Timings } from "../model/timings";
 import { Logo } from "./icons/Logo";
 import { UserNode } from "../model/user";
-import { Language, t } from "../utils/i18n";
+import { Language, nextLanguage, switchLanguageHint, t } from "../utils/i18n";
 
 interface ToolBarProps {
   isActiveProcess: boolean;
@@ -135,11 +135,11 @@ export const Toolbar = ({
           <button
             className="copy-list"
             type="button"
-            title={lang === "en" ? t(lang, "switchToSpanish") : t(lang, "switchToEnglish")}
-            onClick={() => onLanguageChange(lang === "en" ? "es" : "en")}
+            title={switchLanguageHint(lang)}
+            onClick={() => onLanguageChange(nextLanguage(lang))}
             style={{ fontWeight: "bold" }}
           >
-            🌐 {lang.toUpperCase()}
+            🌐 {lang.split("-")[0].toUpperCase()}
           </button>
           <button
             className="icon-button"

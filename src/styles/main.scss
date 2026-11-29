@@ -2056,3 +2056,9 @@ html .iu button.load-cached-scan:hover {
         height: 3.5rem;
     }
 }
+
+// Longer labels (pt-BR: "Copiar lista", "Selecionar página") must stay on one line.
+.iu button.copy-list,
+.iu .select-toggle {
+    white-space: nowrap;
+}

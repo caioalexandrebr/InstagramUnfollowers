@@ -1,4 +1,17 @@
-export type Language = "en" | "es";
+import { ptBR } from "../locales/pt-BR";
+
+export type Language = "pt-BR" | "en" | "es";
+
+// This fork opens in Brazilian Portuguese when nothing was chosen yet and the
+// browser language is not one of the supported ones.
+export const DEFAULT_LANGUAGE: Language = "pt-BR";
+
+// Order used by the language list in Settings and by the 🌐 toolbar button.
+export const LANGUAGES: ReadonlyArray<{ readonly code: Language; readonly label: string }> = [
+  { code: "pt-BR", label: "Português (BR)" },
+  { code: "en", label: "English (EN)" },
+  { code: "es", label: "Español (ES)" },
+];
 
 export const LANGUAGE_STORAGE_KEY = "iu_language";
 
@@ -31,6 +44,7 @@ export const translations = {
     unfollowDisabledPartialScan: "Unfollow disabled: the scan did not finish completely.",
     switchToSpanish: "Cambiar a Español",
     switchToEnglish: "Switch to English",
+    switchToPortuguese: "Mudar para Português",
 
     // Scanner / Filters
     scanner: "Scanner",
@@ -173,6 +187,7 @@ export const translations = {
     unfollowDisabledPartialScan: "Unfollow desactivado: el escaneo no finalizó por completo.",
     switchToSpanish: "Cambiar a Español",
     switchToEnglish: "Switch to English",
+    switchToPortuguese: "Mudar para Português",
 
     // Scanner / Filters
     scanner: "Escáner",
@@ -291,20 +306,46 @@ export const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
+// Every language must have every English key, or the build fails here.
+const dictionaries: Readonly<Record<Language, Readonly<Record<TranslationKey, string>>>> = {
+  ...translations,
+  "pt-BR": ptBR,
+};
+
+const isLanguage = (value: string | null): value is Language => LANGUAGES.some(l => l.code === value);
+
 export function getInitialLanguage(): Language {
   try {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved === "en" || saved === "es") {
+    if (isLanguage(saved)) {
       return saved;
     }
-    if (typeof navigator !== "undefined" && navigator.language && navigator.language.toLowerCase().startsWith("es")) {
+    const browserLanguage = navigator.language.toLowerCase();
+    if (browserLanguage.startsWith("pt")) {
+      return "pt-BR";
+    }
+    if (browserLanguage.startsWith("es")) {
       return "es";
+    }
+    if (browserLanguage.startsWith("en")) {
+      return "en";
     }
   } catch {
     // fallback
   }
-  return "en";
+  return DEFAULT_LANGUAGE;
 }
+
+export function nextLanguage(lang: Language): Language {
+  const index = LANGUAGES.findIndex(l => l.code === lang);
+  return LANGUAGES[(index + 1) % LANGUAGES.length].code;
+}
+
+const SWITCH_TO_KEY: Readonly<Record<Language, TranslationKey>> = {
+  "pt-BR": "switchToPortuguese",
+  "en": "switchToEnglish",
+  "es": "switchToSpanish",
+};
 
 export function saveLanguage(lang: Language): void {
   try {
@@ -315,10 +356,15 @@ export function saveLanguage(lang: Language): void {
 }
 
 export function t(lang: Language, key: TranslationKey, ...args: (string | number)[]): string {
-  const dict = translations[lang] || translations.en;
-  let text: string = dict[key] || translations.en[key] || (key as string);
+  const dict = dictionaries[lang] as Readonly<Record<TranslationKey, string>> | undefined;
+  let text: string = dict?.[key] || translations.en[key];
   for (const arg of args) {
     text = text.replace("%s", String(arg));
   }
   return text;
+}
+
+// Tooltip of the 🌐 button: names the language a click switches to.
+export function switchLanguageHint(lang: Language): string {
+  return t(lang, SWITCH_TO_KEY[nextLanguage(lang)]);
 }
