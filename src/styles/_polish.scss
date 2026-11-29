@@ -367,3 +367,35 @@ html .iu .results-container .result-item .follows-you {
     font-size: 0.78rem;
     font-weight: 600;
 }
+
+// × in the top-right corner of Settings. Sticky, so it stays reachable while
+// the panel scrolls; the negative bottom margin keeps it beside the title
+// instead of pushing it down (the panel is a flex column with a 1rem gap).
+html .iu .setting-menu-close {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-self: flex-end;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: -0.5rem -0.5rem calc(-2.25rem - 1rem + 0.5rem) 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--modal-bg);
+    color: var(--muted);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+
+    &:hover {
+        border-color: color-mix(in srgb, var(--amber) 45%, transparent);
+        background: color-mix(in srgb, var(--amber) 14%, var(--modal-bg));
+        color: var(--text);
+    }
+}

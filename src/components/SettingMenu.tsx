@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Timings } from "../model/timings";
 import { UserNode } from "../model/user";
 import { WhitelistManager } from "./WhitelistManager";
@@ -50,6 +50,17 @@ export const SettingMenu = ({
     setSettingState(false);
   };
 
+  // Esc closes Settings like the × and Cancel do (nothing is saved).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSettingState(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setSettingState]);
+
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>, setter: (value: number) => void) => {
     const value = Math.max(0, Number(event.currentTarget.value));
     setter(value);
@@ -59,6 +70,15 @@ export const SettingMenu = ({
     <form onSubmit={handleSave}>
       <div className="backdrop">
         <div className="setting-menu">
+          <button
+            type="button"
+            className="setting-menu-close"
+            aria-label={t(lang, "close")}
+            title={t(lang, "close")}
+            onClick={() => setSettingState(false)}
+          >
+            ×
+          </button>
           {/* Settings Module */}
           <div className="settings-module">
             <div className="module-header">

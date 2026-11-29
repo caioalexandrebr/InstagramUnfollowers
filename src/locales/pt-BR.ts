@@ -86,6 +86,7 @@ export const ptBR: Readonly<Record<TranslationKey, string>> = {
   settingsWarning2: "USE POR SUA CONTA E RISCO!!!!",
   saveSettings: "Salvar configurações",
   cancel: "Cancelar",
+  close: "Fechar",
   save: "Salvar",
   warningPrefix: "ATENÇÃO:",
 

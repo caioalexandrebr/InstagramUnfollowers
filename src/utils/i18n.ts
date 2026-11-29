@@ -98,6 +98,7 @@ export const translations = {
     settingsWarning2: "USE IT AT YOUR OWN RISK!!!!",
     saveSettings: "Save Settings",
     cancel: "Cancel",
+    close: "Close",
     save: "Save",
     warningPrefix: "WARNING:",
 
@@ -267,6 +268,7 @@ export const translations = {
     settingsWarning2: "¡ÚSALO BAJO TU PROPIO RIESGO!",
     saveSettings: "Guardar Ajustes",
     cancel: "Cancelar",
+    close: "Cerrar",
     save: "Guardar",
     warningPrefix: "ADVERTENCIA:",
 
