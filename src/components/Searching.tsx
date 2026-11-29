@@ -4,7 +4,7 @@ import { State } from "../model/state";
 import { UserNode } from "../model/user";
 import { MutualInfo } from "../model/mutual-info";
 import { FEW_MUTUALS_THRESHOLD, MUTUAL_NAMES_SHOWN, MUTUALS_LOOKUP_MAX, MUTUALS_VERIFY_MAX_PAGES } from "../constants/constants";
-import { saveWhitelist } from "../utils/whitelist-manager";
+import { loadUnfollowHistory, saveWhitelist } from "../utils/whitelist-manager";
 import { Language, t } from "../utils/i18n";
 import { ScanStatus } from "./ScanStatus";
 
@@ -49,9 +49,18 @@ export const Searching = ({
   lang,
   status,
 }: SearchingProps) => {
+  // When each listed account was unfollowed before (so it was followed again),
+  // from this Instagram account's unfollow history.
+  const [unfollowedAt] = React.useState(() => new Map(loadUnfollowHistory().map(record => [record.id, record.at] as const)));
+
   if (state.status !== "scanning") {
     return null;
   }
+
+  const unfollowedBeforeLabel = (userId: string): string | null => {
+    const at = unfollowedAt.get(userId);
+    return at === undefined ? null : t(lang, "unfollowedBefore", new Date(at).toLocaleDateString(lang));
+  };
 
   const usersForDisplay = getUsersForDisplay(
     state.results,
@@ -162,6 +171,17 @@ export const Searching = ({
               />
               &nbsp;{t(lang, "noPic")}
             </label>
+            {isMutualsMode && state.followersKnown === true && (
+              <label className="badge m-small only-non-followers">
+                <input
+                  type="checkbox"
+                  name="onlyNonFollowers"
+                  checked={state.filter.onlyNonFollowers === true}
+                  onChange={handleScanFilter}
+                />
+                &nbsp;{t(lang, "onlyNonFollowers", state.results.filter(u => !u.follows_viewer && hasAtMostMutuals(state.mutuals?.[u.id], maxMutuals)).length)}
+              </label>
+            )}
           </menu>
           {isMutualsMode && (
             <div className="mutuals-selector">
@@ -188,6 +208,7 @@ export const Searching = ({
             </div>
           )}
 
+          <p className="sidebar-buttons-heading" title={t(lang, "selectHeadingHint")}>{t(lang, "selectHeading")}</p>
           <div className="sidebar-buttons-grid">
             <button
               className="button-secondary"
@@ -230,7 +251,7 @@ export const Searching = ({
               disabled={Boolean(state.isScanningActive)}
               onClick={() => setState({ ...state, selectedResults: [] })}
             >
-              {t(lang, "clear")}
+              {t(lang, "clearSelection")}
             </button>
           </div>
           {state.selectedResults.length > 0 && (
@@ -468,6 +489,12 @@ export const Searching = ({
                         {formatMutuals(state.mutuals[user.id], lang)}
                         {state.mutuals[user.id].partial === true && t(lang, "mutualsPartial", MUTUALS_VERIFY_MAX_PAGES * 25)}
                       </span>
+                    )}
+                    {isMutualsMode && user.follows_viewer && (
+                      <span className="fs-medium follows-you">{t(lang, "followsYou")}</span>
+                    )}
+                    {unfollowedBeforeLabel(user.id) !== null && (
+                      <span className="fs-medium unfollowed-before">{unfollowedBeforeLabel(user.id)}</span>
                     )}
                   </div>
                   {user.is_private && (

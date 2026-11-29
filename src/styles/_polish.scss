@@ -300,3 +300,70 @@ html .iu .scan-status-text {
         animation: none;
     }
 }
+
+// Heading over the sidebar's "select all verified/private/no pic" buttons, so
+// they read as selection shortcuts and not as a second set of filters.
+html .iu .sidebar-buttons-heading {
+    margin: 0.85rem 0 0.45rem;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+// Unfollow history panel in Settings (components/UnfollowHistory).
+html .iu .unfollow-history .history-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+
+    p {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.045);
+    }
+
+    span {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    strong {
+        color: var(--text);
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+html .iu .unfollow-history .history-note {
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+// "You unfollowed on 12/11" on accounts you followed again.
+html .iu .results-container .result-item .unfollowed-before {
+    color: var(--amber);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+// few_mutuals: "Only who doesn't follow you (N)" spans the filters grid, and
+// "Follows you" on rows of accounts that follow back.
+html .iu .sidebar-filters-grid .only-non-followers {
+    grid-column: 1 / -1;
+}
+
+html .iu .results-container .result-item .follows-you {
+    color: var(--green);
+    font-size: 0.78rem;
+    font-weight: 600;
+}

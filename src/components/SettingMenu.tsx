@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Timings } from "../model/timings";
 import { UserNode } from "../model/user";
 import { WhitelistManager } from "./WhitelistManager";
-import { DEFAULT_USERS_PER_SEARCH_CYCLE } from "../constants/constants";
+import { DEFAULT_DAILY_UNFOLLOW_LIMIT, DEFAULT_USERS_PER_SEARCH_CYCLE } from "../constants/constants";
+import { UnfollowHistory } from "./UnfollowHistory";
 import { Language, LANGUAGES, t } from "../utils/i18n";
 import { Theme, THEMES } from "../utils/theme";
 
@@ -34,6 +35,7 @@ export const SettingMenu = ({
   const [timeBetweenUnfollows, setTimeBetweenUnfollows] = useState(currentTimings.timeBetweenUnfollows);
   const [timeToWaitAfterFiveUnfollows, setTimeToWaitAfterFiveUnfollows] = useState(currentTimings.timeToWaitAfterFiveUnfollows);
   const [usersPerSearchCycle, setUsersPerSearchCycle] = useState(currentTimings.usersPerSearchCycle ?? DEFAULT_USERS_PER_SEARCH_CYCLE);
+  const [dailyUnfollowLimit, setDailyUnfollowLimit] = useState(currentTimings.dailyUnfollowLimit ?? DEFAULT_DAILY_UNFOLLOW_LIMIT);
 
   const handleSave = (event: any) => {
     event.preventDefault();
@@ -43,6 +45,7 @@ export const SettingMenu = ({
       timeBetweenUnfollows,
       timeToWaitAfterFiveUnfollows,
       usersPerSearchCycle,
+      dailyUnfollowLimit,
     });
     setSettingState(false);
   };
@@ -171,6 +174,20 @@ export const SettingMenu = ({
                 <label className="margin-between-input-and-label">(users)</label>
               </div>
 
+              <div className="row">
+                <label className="minimun-width">{t(lang, "dailyUnfollowLimit")}</label>
+                <input
+                  type="number"
+                  id="dailyUnfollowLimit"
+                  name="dailyUnfollowLimit"
+                  min={0}
+                  max={1000}
+                  value={dailyUnfollowLimit}
+                  onChange={(e) => handleInputChange(e, setDailyUnfollowLimit)}
+                />
+                <label className="margin-between-input-and-label">{t(lang, "accountsUnit")}</label>
+              </div>
+
               <div className="warning-container">
                 <h3 className="warning"><b>{t(lang, "warningPrefix")}</b> {t(lang, "settingsWarning1")}</h3>
                 <h3 className="warning">{t(lang, "settingsWarning2")}</h3>
@@ -188,6 +205,12 @@ export const SettingMenu = ({
               onWhitelistUpdate={onWhitelistUpdate}
               lang={lang}
             />
+          </div>
+
+          <hr className="module-divider" />
+
+          <div className="whitelist-module">
+            <UnfollowHistory lang={lang} dailyLimit={dailyUnfollowLimit} />
           </div>
 
           {/* Action Buttons */}

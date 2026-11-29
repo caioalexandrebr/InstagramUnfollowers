@@ -31,6 +31,8 @@ import {
   MUTUAL_NAMES_KEPT,
   MUTUALS_VERIFY_MAX_PAGES,
   MUTUALS_VERIFY_UP_TO,
+  TOAST_AUTO_HIDE_MS,
+  DEFAULT_DAILY_UNFOLLOW_LIMIT,
 } from "./constants/constants";
 import { MutualInfo, ScanMode } from "./model/mutual-info";
 import {
@@ -59,7 +61,7 @@ import { Searching } from "./components/Searching";
 import { Toolbar } from "./components/Toolbar";
 import { Unfollowing } from "./components/Unfollowing";
 import { Timings } from "./model/timings";
-import { applyUnfollowToMutualsCache, removeLegacyStorage, setStorageErrorListener, rememberAccount, currentAccountLabel, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
+import { applyUnfollowToMutualsCache, countUnfollowsSince, recordUnfollow, startOfToday, removeLegacyStorage, setStorageErrorListener, rememberAccount, currentAccountLabel, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadFollowersCache, saveFollowersCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
 import { getInitialLanguage, Language, saveLanguage, t } from "./utils/i18n";
 import { loadTheme, saveTheme, Theme } from "./utils/theme";
 
@@ -153,9 +155,18 @@ function App() {
   // (222 loaded)..."). Shown in the sidebar and replaced in place, instead of a
   // new toast per page that slid in again every time.
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ readonly show: false } | { readonly show: true; readonly text: string }>({
+  // `sticky` toasts (errors, blocks, account changes) stay until closed; the
+  // rest close by themselves after TOAST_AUTO_HIDE_MS.
+  const [toast, setToast] = useState<{ readonly show: false } | { readonly show: true; readonly text: string; readonly sticky?: boolean }>({
     show: false,
   });
+  useEffect(() => {
+    if (!toast.show || toast.sticky === true) {
+      return;
+    }
+    const timer = setTimeout(() => setToast({ show: false }), TOAST_AUTO_HIDE_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const [timings, setTimings] = useState<Timings>(() => {
     const storedTimings = loadTimings();
@@ -192,7 +203,7 @@ function App() {
   // Free the space older builds used, and say so when progress cannot be saved.
   useEffect(() => {
     removeLegacyStorage();
-    setStorageErrorListener(() => setToast({ show: true, text: t(lang, "storageSaveFailed") }));
+    setStorageErrorListener(() => setToast({ show: true, text: t(lang, "storageSaveFailed"), sticky: true }));
     return () => setStorageErrorListener(null);
   }, [lang]);
 
@@ -285,13 +296,14 @@ function App() {
       return;
     }
     if (isLocalPreview) {
-      const previewUsers = mode === "few_mutuals" ? _getPreviewUsers().filter(u => ["1", "2", "4", "5", "6", "9"].includes(u.id)) : _getPreviewUsers();
+      const previewUsers = mode === "few_mutuals" ? _getPreviewUsers().filter(u => ["1", "2", "3", "4", "5", "6", "9"].includes(u.id)) : _getPreviewUsers();
       setState({
         status: "scanning",
         mode,
         mutuals: mode === "few_mutuals" ? _getPreviewMutuals() : undefined,
         mutualsPending: mode === "few_mutuals" ? 4 : undefined,
         followingTotal: mode === "few_mutuals" ? 12 : undefined,
+        followersKnown: mode === "few_mutuals" ? true : undefined,
         totalScanned: mode === "few_mutuals" ? 8 : undefined,
         page: 1,
         searchTerm: "",
@@ -315,6 +327,7 @@ function App() {
       setToast({
         show: true,
         text: t(lang, "rateLimitPause", Math.ceil((blockedUntil - Date.now()) / 1000)),
+        sticky: true,
       });
       return;
     }
@@ -540,7 +553,7 @@ function App() {
       setState(prevState =>
         prevState.status === "scanning" ? { ...prevState, isScanningActive: false } : prevState,
       );
-      setToast({ show: true, text: t(lang, "scanFailedFollowing") });
+      setToast({ show: true, text: t(lang, "scanFailedFollowing"), sticky: true });
       return;
     }
 
@@ -744,6 +757,7 @@ function App() {
         setToast({
           show: true,
           text: t(lang, "scanFailedFollowers"),
+          sticky: true,
         });
         return;
       }
@@ -806,6 +820,7 @@ function App() {
         setToast({
           show: true,
           text: t(lang, "scanFailedFollowing"),
+          sticky: true,
         });
         return;
       }
@@ -836,6 +851,7 @@ function App() {
         text: scanIsComplete
           ? t(lang, "scanCompleted")
           : t(lang, "partialScanInterrupted", checkedCount),
+        sticky: !scanIsComplete,
       });
     };
     // Sleeps in one-second steps so Stop takes effect within a second.
@@ -932,8 +948,36 @@ function App() {
         setState(prevState =>
           prevState.status === "scanning" ? { ...prevState, isScanningActive: false } : prevState,
         );
-        setToast({ show: true, text: t(lang, "scanFailedFollowing") });
+        setToast({ show: true, text: t(lang, "scanFailedFollowing"), sticky: true });
         return;
+      }
+
+      // Phase 1b: your followers, to flag who follows you back (the "only who
+      // doesn't follow you" filter). Cached in this tab like the following list.
+      let followerIndex = loadFollowersCache(viewerId);
+      if (followerIndex === null) {
+        const index = createFollowerIndex();
+        let loaded = 0;
+        const followersCompleted = await fetchList("followers", FOLLOWERS_PAGE_SAFETY_LIMIT, async pageUsers => {
+          pageUsers.forEach(u => addFollowerToIndex(index, u));
+          loaded += pageUsers.length;
+          setLiveStatus(t(lang, "indexingFollowersProgress", loaded));
+          return true;
+        });
+        checkScanAccount();
+        if (followersCompleted) {
+          saveFollowersCache(index, viewerId);
+          followerIndex = index;
+        } else {
+          setToast({ show: true, text: t(lang, "followersLoadFailed") });
+        }
+      }
+      const followersKnown = followerIndex !== null;
+      if (followerIndex !== null) {
+        const index = followerIndex;
+        following.forEach((u, i) => {
+          following[i] = { ...u, follows_viewer: index.ids.has(u.id) || index.usernames.has(u.username.trim().toLowerCase()) };
+        });
       }
 
       // Phase 2: per account not already settled in the cache, one
@@ -964,6 +1008,7 @@ function App() {
               ...prevState,
               results: [...checkedUsers],
               mutuals: { ...cache },
+              followersKnown,
               followingTotal: total,
               totalScanned: checked,
               percentage: progress(),
@@ -1156,6 +1201,7 @@ function App() {
           : pending > 0
           ? t(lang, "mutualBatchDone", pending)
           : t(lang, "mutualScanCompleted", checked),
+        sticky: stopReason === "throttled",
       });
     };
 
@@ -1167,7 +1213,7 @@ function App() {
       setScanningPaused(false);
       setCachedScan(loadCachedScanResults());
       setState({ status: "initial" });
-      setToast({ show: true, text: t(lang, "scanAccountChanged") });
+      setToast({ show: true, text: t(lang, "scanAccountChanged"), sticky: true });
     });
     // Dependency array not entirely legit, but works this way. TODO: Find a way to fix.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1184,6 +1230,7 @@ function App() {
         setToast({
           show: true,
           text: t(lang, "rateLimitPause", Math.ceil((blockedUntil - Date.now()) / 1000)),
+          sticky: true,
         });
         setState(prevState => (prevState.status === "unfollowing" ? { ...prevState, aborted: true } : prevState));
         return;
@@ -1194,18 +1241,34 @@ function App() {
         throw new Error("csrftoken cookie is null");
       }
 
+      // Daily cap per account, counted across runs from the unfollow history.
+      const viewerId = getCookie("ds_user_id");
+      const dailyLimit = timings.dailyUnfollowLimit ?? DEFAULT_DAILY_UNFOLLOW_LIMIT;
+      const unfollowedToday = () => countUnfollowsSince(startOfToday(), viewerId);
+
       let counter = 0;
       for (const user of state.selectedResults) {
         counter += 1;
         // Fix: Changed from Math.floor to Math.round to ensure progress reaches 100%
         // Math.floor would leave progress at 99% when near completion
         const percentage = Math.round((counter / state.selectedResults.length) * 100);
+        const doneToday = unfollowedToday();
+        if (dailyLimit > 0 && doneToday >= dailyLimit) {
+          setToast({ show: true, text: t(lang, "dailyLimitReached", doneToday), sticky: true });
+          setState(prevState => (prevState.status === "unfollowing" ? { ...prevState, aborted: true } : prevState));
+          break;
+        }
+        setLiveStatus(
+          t(lang, "unfollowingProgress", user.username, counter, state.selectedResults.length) +
+          (dailyLimit > 0 ? t(lang, "unfollowedTodayOf", doneToday, dailyLimit) : ""),
+        );
         try {
           const result = await unfollowUser(user, csrftoken);
           const success = result.outcome === "unfollowed";
           if (success) {
             removeFromFollowingCache(user.id);
             applyUnfollowToMutualsCache(user);
+            recordUnfollow(user, viewerId);
           }
           const isActionBlocked = result.outcome === "blocked";
           if (!success) {
@@ -1233,6 +1296,7 @@ function App() {
             setToast({
               show: true,
               text: t(lang, "actionBlockedWarning"),
+              sticky: true,
             });
             setState(prevState => (prevState.status === "unfollowing" ? { ...prevState, aborted: true } : prevState));
             break;

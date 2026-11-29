@@ -1,6 +1,6 @@
 import { UserNode } from "../model/user";
 import { Timings } from "../model/timings";
-import { FOLLOWING_CACHE_STORAGE_KEY, FOLLOWING_CACHE_TTL_MS, MUTUALS_CACHE_STORAGE_KEY, MUTUALS_CACHE_TTL_FEW_MS, MUTUALS_CACHE_TTL_MANY_MS, MUTUALS_FEW_TTL_UP_TO, MUTUALS_LOOKUP_MAX, WHITELISTED_RESULTS_STORAGE_KEY, TIMINGS_STORAGE_KEY, LAST_SCAN_RESULTS_STORAGE_KEY, LAST_SCAN_TIMESTAMP_STORAGE_KEY, BLOCKED_UNTIL_STORAGE_KEY, ACCOUNTS_STORAGE_KEY, LEGACY_WHITELIST_SINCE_STORAGE_KEY, LEGACY_WHITELIST_COPY_WINDOW_MS } from "../constants/constants";
+import { FOLLOWERS_CACHE_STORAGE_KEY, FOLLOWING_CACHE_STORAGE_KEY, FOLLOWING_CACHE_TTL_MS, MUTUALS_CACHE_STORAGE_KEY, MUTUALS_CACHE_TTL_FEW_MS, MUTUALS_CACHE_TTL_MANY_MS, MUTUALS_FEW_TTL_UP_TO, MUTUALS_LOOKUP_MAX, WHITELISTED_RESULTS_STORAGE_KEY, TIMINGS_STORAGE_KEY, LAST_SCAN_RESULTS_STORAGE_KEY, LAST_SCAN_TIMESTAMP_STORAGE_KEY, BLOCKED_UNTIL_STORAGE_KEY, ACCOUNTS_STORAGE_KEY, LEGACY_WHITELIST_SINCE_STORAGE_KEY, LEGACY_WHITELIST_COPY_WINDOW_MS, UNFOLLOW_HISTORY_STORAGE_KEY, UNFOLLOW_HISTORY_MAX } from "../constants/constants";
 import { deduplicateUsersById, getCookie, RawFriendshipUser } from "./utils";
 import { MutualInfo } from "../model/mutual-info";
 
@@ -465,5 +465,88 @@ export const removeLegacyStorage = (): void => {
     localStorage.removeItem(BLOCKED_UNTIL_STORAGE_KEY);
   } catch {
     // Nothing to free.
+  }
+};
+
+/**
+ * One unfollow Instagram confirmed. Kept per account, newest last.
+ */
+export interface UnfollowRecord {
+  readonly id: string;
+  readonly username: string;
+  readonly at: number;
+}
+
+export const loadUnfollowHistory = (accountId?: string | null): readonly UnfollowRecord[] => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(accountKey(UNFOLLOW_HISTORY_STORAGE_KEY, accountId)) ?? "[]");
+    return Array.isArray(parsed) ? parsed as UnfollowRecord[] : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveUnfollowHistory = (history: readonly UnfollowRecord[], accountId?: string | null): void => {
+  try {
+    localStorage.setItem(accountKey(UNFOLLOW_HISTORY_STORAGE_KEY, accountId), JSON.stringify(history.slice(-UNFOLLOW_HISTORY_MAX)));
+  } catch (e) {
+    reportStorageError("the unfollow history", e);
+  }
+};
+
+export const recordUnfollow = (user: { readonly id: string; readonly username: string }, accountId?: string | null): void => {
+  saveUnfollowHistory([...loadUnfollowHistory(accountId), { id: user.id, username: user.username, at: Date.now() }], accountId);
+};
+
+/** Local midnight of today, in ms. */
+export const startOfToday = (): number => {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+};
+
+export const countUnfollowsSince = (since: number, accountId?: string | null): number =>
+  loadUnfollowHistory(accountId).filter(record => record.at >= since).length;
+
+/**
+ * Clears the account's history except today's entries, which the daily
+ * unfollow limit still counts.
+ */
+export const clearUnfollowHistory = (accountId?: string | null): void => {
+  const today = startOfToday();
+  saveUnfollowHistory(loadUnfollowHistory(accountId).filter(record => record.at >= today), accountId);
+};
+
+/**
+ * Your followers as an index (ids and lowercase usernames), cached in this tab
+ * like the following list, for the few-in-common "follows you" flag.
+ */
+export const loadFollowersCache = (accountId?: string | null): { readonly ids: Set<string>; readonly usernames: Set<string> } | null => {
+  try {
+    const raw = sessionStorage.getItem(FOLLOWERS_CACHE_STORAGE_KEY + cacheKeySuffix(accountId));
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as { ids?: unknown; usernames?: unknown; timestamp?: unknown };
+    if (!Array.isArray(parsed.ids) || !Array.isArray(parsed.usernames) || typeof parsed.timestamp !== "number" || Date.now() - parsed.timestamp > FOLLOWING_CACHE_TTL_MS) {
+      return null;
+    }
+    return { ids: new Set(parsed.ids as string[]), usernames: new Set(parsed.usernames as string[]) };
+  } catch {
+    return null;
+  }
+};
+
+export const saveFollowersCache = (index: { readonly ids: ReadonlySet<string>; readonly usernames: ReadonlySet<string> }, accountId?: string | null): void => {
+  try {
+    Object.keys(sessionStorage)
+      .filter(key => key.startsWith(FOLLOWERS_CACHE_STORAGE_KEY))
+      .forEach(key => sessionStorage.removeItem(key));
+    sessionStorage.setItem(
+      FOLLOWERS_CACHE_STORAGE_KEY + cacheKeySuffix(accountId),
+      JSON.stringify({ ids: Array.from(index.ids), usernames: Array.from(index.usernames), timestamp: Date.now() }),
+    );
+  } catch (e) {
+    console.warn("Could not cache the followers list:", e);
   }
 };

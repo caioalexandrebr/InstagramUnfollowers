@@ -25,6 +25,9 @@ type ScanningState = {
   readonly mutuals?: Readonly<Record<string, MutualInfo>>;
   readonly mutualsPending?: number;
   readonly followingTotal?: number;
+  // few_mutuals mode: whether your followers list loaded, so "follows you"
+  // is known for every result (the "only who doesn't follow you" filter).
+  readonly followersKnown?: boolean;
 };
 
 type UnfollowingState = {

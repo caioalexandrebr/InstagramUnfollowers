@@ -35,6 +35,14 @@ export const LAST_SCAN_RESULTS_STORAGE_KEY = "iu_last-scan-results";
 export const LAST_SCAN_TIMESTAMP_STORAGE_KEY = "iu_last-scan-time";
 // Persisted across reloads: starting a scan/unfollow before this is refused.
 export const BLOCKED_UNTIL_STORAGE_KEY = "iu_blocked_until";
+// Unfollows confirmed by Instagram, per account (see whitelist-manager.ts).
+export const UNFOLLOW_HISTORY_STORAGE_KEY = "iu_unfollow-history";
+export const UNFOLLOW_HISTORY_MAX = 5000;
+// Instagram tends to block accounts that unfollow too many in one day. Counted
+// per account across runs from the history above; 0 turns it off (Settings).
+export const DEFAULT_DAILY_UNFOLLOW_LIMIT = 150;
+// Informational toasts close by themselves after this; errors stay.
+export const TOAST_AUTO_HIDE_MS = 8000;
 // Known @usernames by account id, to show whose saved data is on screen.
 export const ACCOUNTS_STORAGE_KEY = "iu_accounts";
 // The whitelist used to be one list shared by every account. Since it became
@@ -96,6 +104,8 @@ export const MUTUAL_BATCH_PAUSE_MS = 4 * 60 * 1000;
 // followed elsewhere show up once it expires.
 export const FOLLOWING_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const FOLLOWING_CACHE_STORAGE_KEY = "iu_following";
+// Your followers (ids and usernames only), same tab cache and TTL as above.
+export const FOLLOWERS_CACHE_STORAGE_KEY = "iu_followers";
 // Base pace of the few-in-common requests. It adapts: every rate limit
 // Instagram answers with doubles the waits (up to MUTUAL_MAX_SLOWDOWN times),
 // and every MUTUAL_SPEEDUP_AFTER requests without one brings them back down.

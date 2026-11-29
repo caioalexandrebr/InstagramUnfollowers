@@ -58,6 +58,14 @@ export function exportToCSV(users: readonly UserNode[]) {
   downloadBlob(new Blob([csvContent], { type: "text/csv;charset=utf-8" }), "instagram_unfollowers.csv");
 }
 
+export function exportUnfollowHistoryToCSV(records: ReadonlyArray<{ readonly id: string; readonly username: string; readonly at: number }>, account: string | null): void {
+  const header = ['username', 'id', 'unfollowed_at'];
+  const rows = records.map(r => [r.username, r.id, new Date(r.at).toISOString()].map(csvCell).join(','));
+  const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const stamp = new Date().toISOString().split('T')[0];
+  downloadBlob(blob, `unfollow-history-${account ? `${account}-` : ''}${stamp}.csv`);
+}
+
 export function getMaxPage(nonFollowersList: readonly UserNode[]): number {
   const pageCalc = Math.ceil(nonFollowersList.length / UNFOLLOWERS_PER_PAGE);
   return pageCalc < 1 ? 1 : pageCalc;
@@ -126,9 +134,10 @@ export function getUsersForDisplay(
     if (!filter.showVerified && result.is_verified) {
       continue;
     }
-    // Scans only keep accounts that don't follow back; this also hides
-    // mutuals stored by older cached scans.
-    if (result.follows_viewer) {
+    // Non-followers scans only keep accounts that don't follow back; this also
+    // hides mutuals stored by older cached scans. In few-in-common mode
+    // (maxMutuals set) following back is an optional filter instead.
+    if (filter.maxMutuals === undefined ? result.follows_viewer : filter.onlyNonFollowers === true && result.follows_viewer) {
       continue;
     }
     if (!filter.showWithOutProfilePicture && isWithoutProfilePicture(result)) {
