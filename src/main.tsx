@@ -463,6 +463,45 @@ function App() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isActiveProcess, state]);
 
+  // Keeps the screen awake while a scan or unfollow runs, so Windows does not
+  // turn the display off and lock the PC halfway through. The browser drops the
+  // lock whenever the tab is hidden, so it is asked for again when it comes back.
+  useEffect(() => {
+    if (!isActiveProcess || !("wakeLock" in navigator)) {
+      return;
+    }
+    let lock: WakeLockSentinel | undefined;
+    let done = false;
+    const acquire = async () => {
+      if (document.visibilityState !== "visible" || (lock && !lock.released)) {
+        return;
+      }
+      try {
+        const sentinel = await navigator.wakeLock.request("screen");
+        // The process may have ended while the request was pending.
+        if (done) {
+          await sentinel.release();
+        } else {
+          lock = sentinel;
+        }
+      } catch (e) {
+        console.warn("Could not keep the screen awake:", e);
+      }
+    };
+    const onVisibilityChange = () => {
+      void acquire();
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (lock && !lock.released) {
+        void lock.release();
+      }
+    };
+  }, [isActiveProcess]);
+
   useEffect(() => {
     if (state.status !== "scanning" || isLocalPreview || state.percentage === 100) {
       return;
