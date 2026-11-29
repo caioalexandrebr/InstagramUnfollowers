@@ -149,6 +149,10 @@ function App() {
     ),
   });
 
+  // Live progress of the running scan or unfollow queue ("Indexing followers
+  // (222 loaded)..."). Shown in the sidebar and replaced in place, instead of a
+  // new toast per page that slid in again every time.
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<{ readonly show: false } | { readonly show: true; readonly text: string }>({
     show: false,
   });
@@ -237,6 +241,13 @@ function App() {
     default:
       assertUnreachable(state);
   }
+
+  // Progress belongs to a running process; clear it when that ends.
+  useEffect(() => {
+    if (!isActiveProcess) {
+      setLiveStatus(null);
+    }
+  }, [isActiveProcess]);
 
   const onLoadCached = () => {
     // Re-read instead of trusting the mount-time snapshot: the account may have
@@ -590,13 +601,9 @@ function App() {
               : 5 * retries;
             for (let sec = waitSeconds; sec > 0; sec--) {
               checkScanAccount();
-              setToast({
-                show: true,
-                text: t(lang, "rateLimitPause", sec),
-              });
+              setLiveStatus(t(lang, "rateLimitPause", sec));
               await sleep(1000);
             }
-            setToast({ show: false });
             continue;
           }
           console.error(`${label} request failed:`, e);
@@ -637,13 +644,9 @@ function App() {
           0,
           timings.timeToWaitAfterFiveSearchCycles + (Math.random() * 10000 - 5000), // +/- 5 seconds
         );
-        setToast({
-          show: true,
-          text: t(lang, "sleepingSafety", Math.round(longSleepVar / 1000)),
-        });
+        setLiveStatus(t(lang, "sleepingSafety", Math.round(longSleepVar / 1000)));
         await sleep(longSleepVar);
       }
-      setToast({ show: false });
     };
 
     // Walks the viewer's own list (followers or following) page by page. `onPageUsers` is
@@ -717,10 +720,7 @@ function App() {
             : prevState,
         );
 
-        setToast({
-          show: true,
-          text: t(lang, "indexingFollowersProgress", followersCount),
-        });
+        setLiveStatus(t(lang, "indexingFollowersProgress", followersCount));
 
         return true;
       };
@@ -787,10 +787,7 @@ function App() {
             : prevState,
         );
 
-        setToast({
-          show: true,
-          text: t(lang, "scanningFollowingProgress", checkedCount),
-        });
+        setLiveStatus(t(lang, "scanningFollowingProgress", checkedCount));
 
         return true;
       };
@@ -883,7 +880,7 @@ function App() {
       );
       if (lookupsDone % MUTUAL_LOOKUPS_BEFORE_LONG_SLEEP === 0) {
         const longSleep = slowdown * MUTUAL_LONG_SLEEP_MS * (0.75 + Math.random() * 0.5);
-        setToast({ show: true, text: t(lang, "sleepingSafety", Math.round(longSleep / 1000)) });
+        setLiveStatus(t(lang, "sleepingSafety", Math.round(longSleep / 1000)));
         await stoppableSleep(longSleep);
       }
     };
@@ -922,7 +919,7 @@ function App() {
               ? { ...prevState, percentage: Math.min(9, Math.round(10 * (1 - 1 / (1 + following.length / 300)))) }
               : prevState,
           );
-          setToast({ show: true, text: t(lang, "loadingFollowingProgress", following.length) });
+          setLiveStatus(t(lang, "loadingFollowingProgress", following.length));
           return true;
         });
         if (followingCompleted) {
@@ -986,15 +983,11 @@ function App() {
           if (!scanningPausedRef.current) {
             const minutes = Math.floor(msLeft / 60000);
             const seconds = Math.floor((msLeft % 60000) / 1000);
-            setToast({
-              show: true,
-              text: t(lang, "mutualBatchPause", MUTUAL_REQUESTS_PER_BATCH, `${minutes}:${String(seconds).padStart(2, "0")}`),
-            });
+            setLiveStatus(t(lang, "mutualBatchPause", MUTUAL_REQUESTS_PER_BATCH, `${minutes}:${String(seconds).padStart(2, "0")}`));
             msLeft -= 1000;
           }
           await sleep(1000);
         }
-        setToast({ show: false });
       };
 
       // Paced, retried request; every MUTUAL_REQUESTS_PER_BATCH requests the
@@ -1039,7 +1032,7 @@ function App() {
         };
         let maxId: string | undefined;
         for (let pageNumber = 1; ; pageNumber++) {
-          setToast({ show: true, text: t(lang, "mutualDoubleChecking", user.username, pageNumber) });
+          setLiveStatus(t(lang, "mutualDoubleChecking", user.username, pageNumber));
           const result = await paced(`followers of ${user.username}`, () =>
             fetchFriendshipsPage("followers", maxId, timings.usersPerSearchCycle, user.id),
           );
@@ -1131,10 +1124,7 @@ function App() {
                 }
               : prevState,
           );
-          setToast({
-            show: true,
-            text: t(lang, "mutualChecksProgress", checked, total) + (slowdown > 1 ? t(lang, "mutualSlowedDown", slowdown) : ""),
-          });
+          setLiveStatus(t(lang, "mutualChecksProgress", checked, total) + (slowdown > 1 ? t(lang, "mutualSlowedDown", slowdown) : ""));
         }
 
       } catch (error) {
@@ -1273,13 +1263,9 @@ function App() {
         await sleep(Math.floor(Math.random() * (timings.timeBetweenUnfollows * 1.2 - timings.timeBetweenUnfollows)) + timings.timeBetweenUnfollows);
 
         if (counter % 5 === 0) {
-          setToast({
-            show: true,
-            text: t(lang, "sleepingSafety", `${Math.round(timings.timeToWaitAfterFiveUnfollows / 60000)}m`),
-          });
+          setLiveStatus(t(lang, "sleepingSafety", `${Math.round(timings.timeToWaitAfterFiveUnfollows / 60000)}m`));
           await sleep(timings.timeToWaitAfterFiveUnfollows);
         }
-        setToast({ show: false });
       }
     };
     unfollow();
@@ -1305,6 +1291,7 @@ function App() {
         UserCheckIcon={UserCheckIcon}
         UserUncheckIcon={UserUncheckIcon}
         lang={lang}
+        status={liveStatus}
       ></Searching>;
       break;
     }
@@ -1314,6 +1301,7 @@ function App() {
         state={state}
         handleUnfollowFilter={handleUnfollowFilter}
         lang={lang}
+        status={liveStatus}
       ></Unfollowing>;
       break;
 

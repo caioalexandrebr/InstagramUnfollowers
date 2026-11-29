@@ -247,3 +247,56 @@ html .iu .app-sidebar > menu {
         margin: 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Live progress line under the sidebar's percentage (components/ScanStatus).
+// ---------------------------------------------------------------------------
+
+html .iu .scan-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: -0.35rem 0 0.85rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--cyan) 28%, transparent);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--cyan) 8%, transparent);
+    color: var(--cyan);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+
+html .iu .scan-status-dot {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.3rem;
+    border-radius: 50%;
+    background: var(--cyan);
+    animation: scan-status-pulse 1.4s ease-in-out infinite;
+}
+
+html .iu .scan-status-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@keyframes scan-status-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.35;
+        transform: scale(0.7);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html .iu .scan-status-dot {
+        animation: none;
+    }
+}

@@ -6,6 +6,7 @@ import { MutualInfo } from "../model/mutual-info";
 import { FEW_MUTUALS_THRESHOLD, MUTUAL_NAMES_SHOWN, MUTUALS_LOOKUP_MAX, MUTUALS_VERIFY_MAX_PAGES } from "../constants/constants";
 import { saveWhitelist } from "../utils/whitelist-manager";
 import { Language, t } from "../utils/i18n";
+import { ScanStatus } from "./ScanStatus";
 
 
 export interface SearchingProps {
@@ -19,6 +20,7 @@ export interface SearchingProps {
   UserCheckIcon: React.FC;
   UserUncheckIcon: React.FC;
   lang: Language;
+  status?: string | null;
 }
 
 const formatMutuals = (info: MutualInfo, lang: Language): string => {
@@ -45,6 +47,7 @@ export const Searching = ({
   UserCheckIcon,
   UserUncheckIcon,
   lang,
+  status,
 }: SearchingProps) => {
   if (state.status !== "scanning") {
     return null;
@@ -129,6 +132,7 @@ export const Searching = ({
             <span>{isMutualsMode ? t(lang, "fewMutuals") : t(lang, "scanner")}</span>
             <strong>{state.percentage}%</strong>
           </div>
+          <ScanStatus text={status} />
           <menu className="sidebar-filters-grid">
             <p>{t(lang, "filters")}</p>
             <label className="badge m-small">
