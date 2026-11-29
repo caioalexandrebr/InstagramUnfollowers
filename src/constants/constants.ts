@@ -35,6 +35,13 @@ export const LAST_SCAN_RESULTS_STORAGE_KEY = "iu_last-scan-results";
 export const LAST_SCAN_TIMESTAMP_STORAGE_KEY = "iu_last-scan-time";
 // Persisted across reloads: starting a scan/unfollow before this is refused.
 export const BLOCKED_UNTIL_STORAGE_KEY = "iu_blocked_until";
+// Known @usernames by account id, to show whose saved data is on screen.
+export const ACCOUNTS_STORAGE_KEY = "iu_accounts";
+// The whitelist used to be one list shared by every account. Since it became
+// per account, accounts opened within this window start from a copy of the old
+// shared list; after it, the old list is deleted.
+export const LEGACY_WHITELIST_SINCE_STORAGE_KEY = "iu_legacy-whitelist-since";
+export const LEGACY_WHITELIST_COPY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const BLOCKED_COOLDOWN_MS = 10 * 60 * 1000;
 
 //TIMINGS CONSTANTS

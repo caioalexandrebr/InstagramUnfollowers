@@ -1,8 +1,54 @@
 import { UserNode } from "../model/user";
 import { Timings } from "../model/timings";
-import { FOLLOWING_CACHE_STORAGE_KEY, FOLLOWING_CACHE_TTL_MS, MUTUALS_CACHE_STORAGE_KEY, MUTUALS_CACHE_TTL_FEW_MS, MUTUALS_CACHE_TTL_MANY_MS, MUTUALS_FEW_TTL_UP_TO, MUTUALS_LOOKUP_MAX, WHITELISTED_RESULTS_STORAGE_KEY, TIMINGS_STORAGE_KEY, LAST_SCAN_RESULTS_STORAGE_KEY, LAST_SCAN_TIMESTAMP_STORAGE_KEY, BLOCKED_UNTIL_STORAGE_KEY } from "../constants/constants";
+import { FOLLOWING_CACHE_STORAGE_KEY, FOLLOWING_CACHE_TTL_MS, MUTUALS_CACHE_STORAGE_KEY, MUTUALS_CACHE_TTL_FEW_MS, MUTUALS_CACHE_TTL_MANY_MS, MUTUALS_FEW_TTL_UP_TO, MUTUALS_LOOKUP_MAX, WHITELISTED_RESULTS_STORAGE_KEY, TIMINGS_STORAGE_KEY, LAST_SCAN_RESULTS_STORAGE_KEY, LAST_SCAN_TIMESTAMP_STORAGE_KEY, BLOCKED_UNTIL_STORAGE_KEY, ACCOUNTS_STORAGE_KEY, LEGACY_WHITELIST_SINCE_STORAGE_KEY, LEGACY_WHITELIST_COPY_WINDOW_MS } from "../constants/constants";
 import { deduplicateUsersById, getCookie, RawFriendshipUser } from "./utils";
 import { MutualInfo } from "../model/mutual-info";
+
+/**
+ * Everything tied to an Instagram account (whitelist, saved scans, few-in-common
+ * checks, cooldown) is stored under a key ending in that account's numeric id,
+ * the `ds_user_id` cookie, so several accounts can use the script in the same
+ * browser without mixing data. The id never changes, unlike the @username.
+ * Language, theme and timings stay shared: they belong to the person.
+ */
+const cacheKeySuffix = (accountId?: string | null): string => `-${accountId ?? getCookie("ds_user_id") ?? ""}`;
+const accountKey = (base: string, accountId?: string | null): string => base + cacheKeySuffix(accountId);
+
+interface KnownAccount {
+  readonly username: string;
+  readonly seenAt: number;
+}
+
+const loadKnownAccounts = (): Record<string, KnownAccount> => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) ?? "{}");
+    return parsed !== null && typeof parsed === "object" ? parsed as Record<string, KnownAccount> : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Records the @username of an account id, to show whose data is on screen.
+ */
+export const rememberAccount = (accountId: string, username: string): void => {
+  try {
+    const accounts = loadKnownAccounts();
+    accounts[accountId] = { username, seenAt: Date.now() };
+    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  } catch (e) {
+    console.warn("Could not remember the account:", e);
+  }
+};
+
+/**
+ * "@username" of the logged-in account when known, otherwise null.
+ */
+export const currentAccountLabel = (): string | null => {
+  const accountId = getCookie("ds_user_id");
+  const known: KnownAccount | undefined = accountId === null ? undefined : loadKnownAccounts()[accountId];
+  return known ? `@${known.username}` : null;
+};
 
 // Called when progress that must survive (whitelist, few-in-common lookups)
 // could not be written, so the UI can say so instead of failing silently.
@@ -30,7 +76,8 @@ export const exportWhitelist = (whitelistedUsers: readonly UserNode[]): void => 
   
   const link = document.createElement("a");
   link.href = url;
-  link.download = `instagram-whitelist-${new Date().toISOString().split('T')[0]}.json`;
+  const account = currentAccountLabel()?.slice(1);
+  link.download = `instagram-whitelist-${account ? `${account}-` : ""}${new Date().toISOString().split('T')[0]}.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -93,15 +140,44 @@ export const clearWhitelist = (): void => {
     return;
   }
   
-  localStorage.removeItem(WHITELISTED_RESULTS_STORAGE_KEY);
+  localStorage.removeItem(accountKey(WHITELISTED_RESULTS_STORAGE_KEY));
+};
+
+/**
+ * The old list shared by every account, while it may still be copied (see
+ * LEGACY_WHITELIST_COPY_WINDOW_MS). Deletes it once the window is over.
+ */
+const takeLegacyWhitelist = (): string | null => {
+  const legacy = localStorage.getItem(WHITELISTED_RESULTS_STORAGE_KEY);
+  if (legacy === null) {
+    return null;
+  }
+  const since = Number(localStorage.getItem(LEGACY_WHITELIST_SINCE_STORAGE_KEY) ?? 0);
+  if (since === 0) {
+    localStorage.setItem(LEGACY_WHITELIST_SINCE_STORAGE_KEY, String(Date.now()));
+  } else if (Date.now() - since > LEGACY_WHITELIST_COPY_WINDOW_MS) {
+    localStorage.removeItem(WHITELISTED_RESULTS_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_WHITELIST_SINCE_STORAGE_KEY);
+    return null;
+  }
+  return legacy;
 };
 
 /**
  * Load whitelist from localStorage
  */
-export const loadWhitelist = (): readonly UserNode[] => {
+export const loadWhitelist = (accountId?: string | null): readonly UserNode[] => {
   try {
-    const whitelistedResultsFromStorage = localStorage.getItem(WHITELISTED_RESULTS_STORAGE_KEY);
+    const key = accountKey(WHITELISTED_RESULTS_STORAGE_KEY, accountId);
+    let whitelistedResultsFromStorage = localStorage.getItem(key);
+    if (whitelistedResultsFromStorage === null) {
+      // First time this account opens the per-account list: start from the
+      // old shared one, so nothing protected before is lost.
+      whitelistedResultsFromStorage = takeLegacyWhitelist();
+      if (whitelistedResultsFromStorage !== null) {
+        localStorage.setItem(key, whitelistedResultsFromStorage);
+      }
+    }
     if (!whitelistedResultsFromStorage) {
       return [];
     }
@@ -115,9 +191,9 @@ export const loadWhitelist = (): readonly UserNode[] => {
 /**
  * Save whitelist to localStorage
  */
-export const saveWhitelist = (whitelistedUsers: readonly UserNode[]): void => {
+export const saveWhitelist = (whitelistedUsers: readonly UserNode[], accountId?: string | null): void => {
   try {
-    localStorage.setItem(WHITELISTED_RESULTS_STORAGE_KEY, JSON.stringify(whitelistedUsers));
+    localStorage.setItem(accountKey(WHITELISTED_RESULTS_STORAGE_KEY, accountId), JSON.stringify(whitelistedUsers));
   } catch (e) {
     reportStorageError("the whitelist", e);
   }
@@ -174,10 +250,7 @@ export const saveTimings = (timings: Timings): void => {
 
 /**
  * Cache completed scan results locally for instant recall.
- * Scoped to the logged-in account: one shared key would show the previous
- * account's results after switching accounts.
  */
-const cacheKeySuffix = (accountId?: string | null): string => `-${accountId ?? getCookie("ds_user_id") ?? ""}`;
 
 /**
  * `accountId` is the viewer captured when the scan started. Passing it keeps a
@@ -223,7 +296,7 @@ export const loadCachedScanResults = (): { results: readonly UserNode[]; timesta
  */
 export const getBlockedUntil = (): number => {
   try {
-    return Number(localStorage.getItem(BLOCKED_UNTIL_STORAGE_KEY) ?? 0);
+    return Number(localStorage.getItem(accountKey(BLOCKED_UNTIL_STORAGE_KEY)) ?? 0);
   } catch {
     return 0;
   }
@@ -231,7 +304,7 @@ export const getBlockedUntil = (): number => {
 
 export const setBlockedUntil = (until: number): void => {
   try {
-    localStorage.setItem(BLOCKED_UNTIL_STORAGE_KEY, String(until));
+    localStorage.setItem(accountKey(BLOCKED_UNTIL_STORAGE_KEY), String(until));
   } catch (e) {
     console.warn("Could not persist the cooldown:", e);
   }
@@ -380,14 +453,16 @@ export const applyUnfollowToMutualsCache = (
 };
 
 /**
- * Builds before the following list moved to sessionStorage kept it in
- * localStorage (~2 MB for 2,500 follows); frees that space.
+ * Drops what older builds left behind: the following list they kept in
+ * localStorage (~2 MB for 2,500 follows; it is in sessionStorage now) and the
+ * cooldown shared by every account (it is per account now).
  */
-export const removeLegacyFollowingCache = (): void => {
+export const removeLegacyStorage = (): void => {
   try {
     Object.keys(localStorage)
       .filter(key => key.startsWith(FOLLOWING_CACHE_STORAGE_KEY))
       .forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem(BLOCKED_UNTIL_STORAGE_KEY);
   } catch {
     // Nothing to free.
   }

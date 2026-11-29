@@ -197,6 +197,27 @@ export function getCookie(name: string): string | null {
 // X-IG-WWW-Claim: Instagram stores it in sessionStorage ("www-claim-v2") and
 // refreshes it via the X-IG-Set-WWW-Claim response header. "0" is accepted
 // when none is known yet.
+/**
+ * The logged-in account's @username, read from the data Instagram already put
+ * in the page's scripts (no extra request). Null when it is not there.
+ */
+export function findViewerUsernameInPage(viewerId: string): string | null {
+  if (!/^\d+$/.test(viewerId)) {
+    return null;
+  }
+  const pattern = new RegExp(`"(?:pk|id|pk_id)":"?${viewerId}"?[^{}]{0,400}?"username":"([A-Za-z0-9._]{1,30})"`);
+  for (const script of Array.from(document.querySelectorAll('script'))) {
+    const text = script.textContent ?? '';
+    if (text.includes(viewerId)) {
+      const match = pattern.exec(text);
+      if (match) {
+        return match[1];
+      }
+    }
+  }
+  return null;
+}
+
 const WWW_CLAIM_STORAGE_KEY = 'www-claim-v2';
 let wwwClaim: string | null = null;
 

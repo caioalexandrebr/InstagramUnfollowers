@@ -9,9 +9,11 @@ interface NotSearchingProps {
   lang: Language;
   cachedScan?: { readonly results: readonly UserNode[]; readonly timestamp: number } | null;
   onLoadCached?: () => void;
+  // "@username" whose saved data this run uses; null when unknown.
+  accountLabel?: string | null;
 }
 
-export const NotSearching = ({onScan, onScanMutuals, lang, cachedScan, onLoadCached}: NotSearchingProps) => (
+export const NotSearching = ({onScan, onScanMutuals, lang, cachedScan, onLoadCached, accountLabel}: NotSearchingProps) => (
   <section className="launch-screen">
     <div className="launch-copy">
       <span className="eyebrow">{t(lang, "localAccountAudit")}</span>
@@ -33,7 +35,10 @@ export const NotSearching = ({onScan, onScanMutuals, lang, cachedScan, onLoadCac
             ⚡ {t(lang, "loadCachedScan", cachedScan.results.length)}
           </button>
         )}
-        <span className="launch-note">{t(lang, "runsInBrowserOnly")}</span>
+        <span className="launch-note">
+          {t(lang, "runsInBrowserOnly")}
+          {accountLabel && <> · {t(lang, "savedDataFor", accountLabel)}</>}
+        </span>
       </div>
     </div>
     <div className="launch-panel" aria-hidden="true">

@@ -10,6 +10,7 @@ export const ptBR: Readonly<Record<TranslationKey, string>> = {
   launchDescription: "Analise quem você segue no Instagram, veja os sinais de risco, proteja as contas da sua lista protegida e aja só nas contas que você escolher.",
   runScan: "Iniciar análise",
   runsInBrowserOnly: "Roda só nesta sessão do navegador",
+  savedDataFor: "dados salvos de %s",
   loadCachedScan: "Carregar análise anterior (%s contas)",
   ready: "Pronto",
   protected: "Proteção",

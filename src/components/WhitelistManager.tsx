@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Typename, UserNode } from "../model/user";
-import { exportWhitelist, importWhitelist, clearWhitelist, mergeWhitelists } from "../utils/whitelist-manager";
+import { exportWhitelist, importWhitelist, clearWhitelist, mergeWhitelists, currentAccountLabel } from "../utils/whitelist-manager";
 import { Language, t } from "../utils/i18n";
 
 interface WhitelistManagerProps {
@@ -134,7 +134,7 @@ export const WhitelistManager = ({ whitelistedUsers, onWhitelistUpdate, lang }: 
   return (
     <div className="whitelist-manager">
       <div className="whitelist-header">
-        <h4>{t(lang, "whitelistTitle")}</h4>
+        <h4>{t(lang, "whitelistTitle")}{currentAccountLabel() && ` · ${currentAccountLabel()}`}</h4>
         <span className="whitelist-count">
           {whitelistedUsers.length} {whitelistedUsers.length === 1 ? t(lang, "userSingular") : t(lang, "userPlural")}
         </span>

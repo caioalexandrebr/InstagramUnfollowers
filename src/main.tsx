@@ -43,6 +43,7 @@ import {
   FriendshipsListKind,
   FriendshipsPage,
   getCookie,
+  findViewerUsernameInPage,
   getCurrentPageUnfollowers,
   getUsersForDisplay,
   InstagramApiError,
@@ -58,7 +59,7 @@ import { Searching } from "./components/Searching";
 import { Toolbar } from "./components/Toolbar";
 import { Unfollowing } from "./components/Unfollowing";
 import { Timings } from "./model/timings";
-import { applyUnfollowToMutualsCache, removeLegacyFollowingCache, setStorageErrorListener, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
+import { applyUnfollowToMutualsCache, removeLegacyStorage, setStorageErrorListener, rememberAccount, currentAccountLabel, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
 import { getInitialLanguage, Language, saveLanguage, t } from "./utils/i18n";
 import { loadTheme, saveTheme, Theme } from "./utils/theme";
 
@@ -174,10 +175,19 @@ function App() {
 
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  // Whose saved data this run uses ("@username"), shown on the launch screen.
+  const [accountLabel] = useState<string | null>(() => {
+    const viewerId = getCookie("ds_user_id");
+    const username = viewerId === null ? null : findViewerUsernameInPage(viewerId);
+    if (viewerId !== null && username !== null) {
+      rememberAccount(viewerId, username);
+    }
+    return currentAccountLabel();
+  });
 
   // Free the space older builds used, and say so when progress cannot be saved.
   useEffect(() => {
-    removeLegacyFollowingCache();
+    removeLegacyStorage();
     setStorageErrorListener(() => setToast({ show: true, text: t(lang, "storageSaveFailed") }));
     return () => setStorageErrorListener(null);
   }, [lang]);
@@ -1280,7 +1290,7 @@ function App() {
   let markup: React.JSX.Element;
   switch (state.status) {
     case "initial":
-      markup = <NotSearching onScan={() => onScan("non_followers")} onScanMutuals={() => onScan("few_mutuals")} lang={lang} cachedScan={cachedScan} onLoadCached={onLoadCached}></NotSearching>;
+      markup = <NotSearching onScan={() => onScan("non_followers")} onScanMutuals={() => onScan("few_mutuals")} lang={lang} cachedScan={cachedScan} onLoadCached={onLoadCached} accountLabel={accountLabel}></NotSearching>;
       break;
 
     case "scanning": {

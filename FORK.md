@@ -64,6 +64,18 @@ Ele para antes de enviar qualquer coisa se:
 - O padrão é `DEFAULT_LANGUAGE` em `i18n.ts`. O script abre no idioma salvo; sem
   idioma salvo, no idioma do navegador; se o navegador não for pt, en ou es, em pt-BR.
 
+## Várias contas
+
+Tudo o que é da conta fica separado pelo ID numérico dela (cookie `ds_user_id`),
+que não muda mesmo se o @ mudar: lista protegida, análise salva, checagens de
+poucos em comum e a pausa quando o Instagram bloqueia. Idioma, tema e os tempos
+das configurações são seus e valem para todas as contas.
+
+- A tela inicial mostra de quem são os dados ("dados salvos de @conta"), e a
+  lista protegida mostra o @ no título.
+- A antiga lista protegida única é copiada para cada conta aberta nos primeiros
+  30 dias e depois apagada; dali em diante, conta nova começa vazia.
+
 ## Temas
 
 - Escolha em Configurações → Tema. Fica salvo no navegador.
