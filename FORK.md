@@ -1,0 +1,58 @@
+# Este fork
+
+Fork de [davidarroyo1234/InstagramUnfollowers](https://github.com/davidarroyo1234/InstagramUnfollowers)
+com melhorias próprias: busca de contas com poucos seguidores em comum,
+português do Brasil como idioma padrão e outras.
+
+## Como está montado
+
+| Nome | Aponta para | Uso |
+| --- | --- | --- |
+| `origin` | `caioalexandrebr/InstagramUnfollowers` | seu fork, onde você dá push |
+| `upstream` | `davidarroyo1234/InstagramUnfollowers` | o projeto original, só leitura (push bloqueado) |
+
+- `master` é a versão do fork: o projeto original + as suas melhorias.
+- Cada melhoria nova nasce num branch a partir de `master` e volta para `master` com merge.
+- `public/index.html` é gerado pelo build e **nunca** entra em commit (o original também bloqueia isso).
+
+## Trazer as atualizações do projeto original
+
+```bash
+bash scripts/sync-upstream.sh
+```
+
+O script:
+
+1. Mostra os commits novos do original (ou avisa que está tudo em dia).
+2. Faz merge deles no seu `master`.
+3. Roda o build para conferir que nada quebrou.
+4. Dá push do `master` para o seu fork.
+5. Volta para o branch em que você estava.
+
+Ele para antes de enviar qualquer coisa se:
+
+- **Tiver mudança sem commit:** faça commit ou `git stash` antes.
+- **Der conflito:** o script lista os arquivos e os passos para resolver.
+- **O build quebrar com erro em `src/locales/pt-BR.ts`:** o original criou textos
+  novos. Traduza as chaves que o erro aponta e rode de novo.
+
+## Idiomas
+
+- Os textos ficam em `src/utils/i18n.ts` (inglês e espanhol, do original) e em
+  `src/locales/pt-BR.ts` (português, deste fork).
+- Para um idioma novo: copie `src/locales/pt-BR.ts`, traduza, e registre em
+  `Language`, `LANGUAGES` e `dictionaries` no `i18n.ts`.
+- O padrão é `DEFAULT_LANGUAGE` em `i18n.ts`. O script abre no idioma salvo; sem
+  idioma salvo, no idioma do navegador; se o navegador não for pt, en ou es, em pt-BR.
+
+## Mandar uma melhoria para o projeto original
+
+O PR precisa sair do `master` do original, não do seu, senão leva todas as
+mudanças do fork juntas:
+
+```bash
+git fetch upstream
+git checkout -b minha-melhoria upstream/master
+```
+
+Faça a mudança, dê push para o seu fork e abra o PR para `davidarroyo1234/InstagramUnfollowers`.
