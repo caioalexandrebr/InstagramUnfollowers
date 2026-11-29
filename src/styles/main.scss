@@ -1764,6 +1764,54 @@ html .iu button.load-cached-scan:hover {
     font-size: 0.88rem;
 }
 
+.iu .results-container .result-item .mutuals-line {
+    color: var(--cyan);
+    font-size: 0.8rem;
+}
+
+.iu .mutuals-selector {
+    margin-top: 0.75rem;
+
+    p {
+        margin: 0 0 0.4rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+}
+
+.iu .mutuals-stepper {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr 2.4rem;
+    align-items: center;
+    gap: 0.4rem;
+
+    button {
+        height: 2.2rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        font-size: 1.2rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    output {
+        text-align: center;
+        color: var(--cyan);
+        font-size: 1.3rem;
+        font-weight: 900;
+    }
+}
+
 .iu .verified-badge {
     display: inline-flex;
     align-items: center;

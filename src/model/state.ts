@@ -3,6 +3,7 @@ import { ScanningTab } from "./scanning-tab";
 import { ScanningFilter } from "./scanning-filter";
 import { UnfollowLogEntry } from "./unfollow-log-entry";
 import { UnfollowFilter } from "./unfollow-filter";
+import { MutualInfo, ScanMode } from "./mutual-info";
 
 type ScanningState = {
   readonly status: 'scanning';
@@ -17,6 +18,13 @@ type ScanningState = {
   readonly scanIncomplete?: boolean;
   readonly isScanningActive?: boolean;
   readonly totalScanned?: number;
+  // Absent means "non_followers", the original scan.
+  readonly mode?: ScanMode;
+  // few_mutuals mode: lookup result per account id, and how many followed
+  // accounts are still unchecked when a run stops at its per-run cap.
+  readonly mutuals?: Readonly<Record<string, MutualInfo>>;
+  readonly mutualsPending?: number;
+  readonly followingTotal?: number;
 };
 
 type UnfollowingState = {

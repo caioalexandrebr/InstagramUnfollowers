@@ -1,15 +1,17 @@
 import React from 'react';
 import { Language, t } from '../utils/i18n';
 import { UserNode } from '../model/user';
+import { FEW_MUTUALS_THRESHOLD } from '../constants/constants';
 
 interface NotSearchingProps {
   onScan?: () => void;
+  onScanMutuals?: () => void;
   lang: Language;
   cachedScan?: { readonly results: readonly UserNode[]; readonly timestamp: number } | null;
   onLoadCached?: () => void;
 }
 
-export const NotSearching = ({onScan, lang, cachedScan, onLoadCached}: NotSearchingProps) => (
+export const NotSearching = ({onScan, onScanMutuals, lang, cachedScan, onLoadCached}: NotSearchingProps) => (
   <section className="launch-screen">
     <div className="launch-copy">
       <span className="eyebrow">{t(lang, "localAccountAudit")}</span>
@@ -21,6 +23,11 @@ export const NotSearching = ({onScan, lang, cachedScan, onLoadCached}: NotSearch
         <button className="run-scan" onClick={onScan}>
           {t(lang, "runScan")}
         </button>
+        {onScanMutuals && (
+          <button type="button" className="load-cached-scan" onClick={onScanMutuals} title={t(lang, "mutualScanNote", FEW_MUTUALS_THRESHOLD)}>
+            {t(lang, "runMutualScan")}
+          </button>
+        )}
         {cachedScan && cachedScan.results.length > 0 && onLoadCached && (
           <button type="button" className="load-cached-scan" onClick={onLoadCached}>
             ⚡ {t(lang, "loadCachedScan", cachedScan.results.length)}

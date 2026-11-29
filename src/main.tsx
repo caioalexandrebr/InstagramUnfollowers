@@ -18,13 +18,28 @@ import {
   CHECKS_BEFORE_LONG_SLEEP,
   INSTAGRAM_HOSTNAME,
   RATE_LIMIT_COOLDOWN_SECONDS,
+  FEW_MUTUALS_THRESHOLD,
+  MAX_TIME_BETWEEN_MUTUAL_LOOKUPS,
+  MIN_TIME_BETWEEN_MUTUAL_LOOKUPS,
+  MUTUAL_LONG_SLEEP_MS,
+  MUTUAL_LOOKUPS_BEFORE_LONG_SLEEP,
+  MUTUAL_REQUESTS_PER_BATCH,
+  MUTUAL_BATCH_PAUSE_MS,
+  MUTUAL_MAX_SLOWDOWN,
+  MUTUAL_SPEEDUP_AFTER,
+  MUTUALS_LOOKUP_MAX,
+  MUTUAL_NAMES_KEPT,
+  MUTUALS_VERIFY_MAX_PAGES,
+  MUTUALS_VERIFY_UP_TO,
 } from "./constants/constants";
+import { MutualInfo, ScanMode } from "./model/mutual-info";
 import {
   addFollowerToIndex,
   assertUnreachable,
   createFollowerIndex,
   deduplicateUsersById,
   fetchFriendshipsPage,
+  fetchMutualFollowers,
   FriendshipsListKind,
   FriendshipsPage,
   getCookie,
@@ -43,7 +58,7 @@ import { Searching } from "./components/Searching";
 import { Toolbar } from "./components/Toolbar";
 import { Unfollowing } from "./components/Unfollowing";
 import { Timings } from "./model/timings";
-import { getBlockedUntil, loadCachedScanResults, loadTimings, loadWhitelist, saveCachedScanResults, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
+import { applyUnfollowToMutualsCache, removeLegacyFollowingCache, setStorageErrorListener, getBlockedUntil, loadCachedScanResults, loadFollowingCache, loadMutualsCache, removeFromFollowingCache, saveFollowingCache, loadTimings, loadWhitelist, saveCachedScanResults, saveMutualsCache, saveTimings, saveWhitelist, setBlockedUntil } from "./utils/whitelist-manager";
 import { getInitialLanguage, Language, saveLanguage, t } from "./utils/i18n";
 
 const LOCAL_PREVIEW_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -99,6 +114,16 @@ const _getPreviewUsers = (): readonly UserNode[] => [
 
 
 
+const _getPreviewMutuals = (): Record<string, MutualInfo> => ({
+  "1": { count: 0, capped: false, usernames: [], checkedAt: 0 },
+  "2": { count: 1, capped: false, usernames: ["fieldnotes.studio"], checkedAt: 0 },
+  "3": { count: 2, capped: false, usernames: ["inkline.daily", "keystone.labs"], checkedAt: 0 },
+  "4": { count: 0, capped: false, usernames: [], checkedAt: 0 },
+  "5": { count: 1, capped: false, usernames: ["juniper.signal"], checkedAt: 0 },
+  "6": { count: 4, capped: false, usernames: ["alina.frames", "lowlight.club", "glint.supply"], checkedAt: 0 },
+  "9": { count: 50, capped: true, usernames: ["alina.frames", "elias.market", "juniper.signal"], checkedAt: 0 },
+});
+
 function App() {
   const [state, setState] = useState<State>({
     ...(
@@ -148,6 +173,13 @@ function App() {
 
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
 
+  // Free the space older builds used, and say so when progress cannot be saved.
+  useEffect(() => {
+    removeLegacyFollowingCache();
+    setStorageErrorListener(() => setToast({ show: true, text: t(lang, "storageSaveFailed") }));
+    return () => setStorageErrorListener(null);
+  }, [lang]);
+
   const [scanningPaused, setScanningPaused] = useState(false);
   const scanningPausedRef = React.useRef(false);
 
@@ -157,6 +189,15 @@ function App() {
       scanningPausedRef.current = next;
       return next;
     });
+  };
+
+  // few_mutuals only: ends the scan at its next step, keeping what was checked,
+  // so the results can be reviewed and unfollowed without waiting for the end.
+  const stopRequestedRef = React.useRef(false);
+  const stopScan = () => {
+    stopRequestedRef.current = true;
+    scanningPausedRef.current = false;
+    setScanningPaused(false);
   };
 
   const handleLanguageChange = (newLang: Language) => {
@@ -211,14 +252,19 @@ function App() {
     });
   };
 
-  const onScan = async () => {
+  const onScan = async (mode: ScanMode = "non_followers") => {
     if (state.status !== "initial") {
       return;
     }
     if (isLocalPreview) {
-      const previewUsers = _getPreviewUsers();
+      const previewUsers = mode === "few_mutuals" ? _getPreviewUsers().filter(u => ["1", "2", "4", "5", "6", "9"].includes(u.id)) : _getPreviewUsers();
       setState({
         status: "scanning",
+        mode,
+        mutuals: mode === "few_mutuals" ? _getPreviewMutuals() : undefined,
+        mutualsPending: mode === "few_mutuals" ? 4 : undefined,
+        followingTotal: mode === "few_mutuals" ? 12 : undefined,
+        totalScanned: mode === "few_mutuals" ? 8 : undefined,
         page: 1,
         searchTerm: "",
         currentTab: "non_whitelisted",
@@ -226,11 +272,12 @@ function App() {
         isScanningActive: false,
         results: previewUsers,
         selectedResults: previewUsers.slice(0, 3),
-        whitelistedResults: previewUsers.slice(10, 12),
+        whitelistedResults: mode === "few_mutuals" ? [] : previewUsers.slice(10, 12),
         filter: {
           showVerified: true,
           showPrivate: true,
           showWithOutProfilePicture: true,
+          maxMutuals: mode === "few_mutuals" ? FEW_MUTUALS_THRESHOLD : undefined,
         },
       });
       return;
@@ -244,8 +291,10 @@ function App() {
       return;
     }
     const whitelistedResults = loadWhitelist();
+    stopRequestedRef.current = false;
     setState({
       status: "scanning",
+      mode,
       page: 1,
       searchTerm: "",
       currentTab: "non_whitelisted",
@@ -258,6 +307,7 @@ function App() {
         showVerified: true,
         showPrivate: true,
         showWithOutProfilePicture: true,
+        maxMutuals: mode === "few_mutuals" ? FEW_MUTUALS_THRESHOLD : undefined,
       },
     });
   };
@@ -327,6 +377,7 @@ function App() {
       state.currentTab,
       state.searchTerm,
       state.filter,
+      state.mutuals,
     );
     if (e.currentTarget.checked) {
       const currentIds = new Set(state.selectedResults.map(u => u.id));
@@ -356,6 +407,7 @@ function App() {
         state.currentTab,
         state.searchTerm,
         state.filter,
+        state.mutuals,
       ),
       state.page,
     );
@@ -426,6 +478,12 @@ function App() {
     }
 
     const scanAccountChanged = new Error("Instagram account changed during scan");
+    const scanStoppedByUser = new Error("Scan stopped by the user");
+    const checkStopped = () => {
+      if (stopRequestedRef.current) {
+        throw scanStoppedByUser;
+      }
+    };
     const checkScanAccount = () => {
       if (getCookie("ds_user_id") !== viewerId) {
         throw scanAccountChanged;
@@ -436,22 +494,24 @@ function App() {
     // `blocked` is true when retries were exhausted for such a transient error
     // (the scan should stop); false means a different, non-retryable error
     // (e.g. 404 / unavailable account), which callers may choose to skip.
+    type RetryResult<T> =
+      | { readonly ok: true; readonly value: T }
+      | { readonly ok: false; readonly blocked: boolean };
     type PageResult =
       | { readonly ok: true; readonly page: FriendshipsPage }
       | { readonly ok: false; readonly blocked: boolean };
 
-    const fetchPageWithRetry = async (
-      kind: FriendshipsListKind,
-      maxId?: string,
-      count?: number,
-    ): Promise<PageResult> => {
+    // Rate limits seen by withRetry, read by the few-in-common adaptive pace.
+    let rateLimitHits = 0;
+
+    async function withRetry<T>(label: string, request: () => Promise<T>): Promise<RetryResult<T>> {
       let retries = 0;
       const maxRetries = 3;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       while (true) {
         checkScanAccount();
         try {
-          return { ok: true, page: await fetchFriendshipsPage(kind, maxId, count, viewerId) };
+          return { ok: true, value: await request() };
         } catch (e: any) {
           checkScanAccount();
           const status = e?.status;
@@ -463,6 +523,9 @@ function App() {
               /feedback_required|checkpoint|rate limit|please wait/i.test(message));
           const isNetworkError = e instanceof TypeError || /fetch|network/i.test(message);
           const isTransient = isRateLimitOrSoftBlock || isNetworkError;
+          if (isRateLimitOrSoftBlock) {
+            rateLimitHits++;
+          }
 
           if (isTransient && retries < maxRetries) {
             retries++;
@@ -480,7 +543,7 @@ function App() {
             setToast({ show: false });
             continue;
           }
-          console.error(`${kind} request failed:`, e);
+          console.error(`${label} request failed:`, e);
           if (isRateLimitOrSoftBlock) {
             // Remember the 429 so the next scan/unfollow does not walk straight back into it.
             setBlockedUntil(Date.now() + BLOCKED_COOLDOWN_MS);
@@ -488,6 +551,15 @@ function App() {
           return { ok: false, blocked: isTransient };
         }
       }
+    }
+
+    const fetchPageWithRetry = async (
+      kind: FriendshipsListKind,
+      maxId?: string,
+      count?: number,
+    ): Promise<PageResult> => {
+      const result = await withRetry(kind, () => fetchFriendshipsPage(kind, maxId, count, viewerId));
+      return result.ok ? { ok: true, page: result.value } : result;
     };
 
     let requestsSinceLongSleep = 0;
@@ -713,7 +785,335 @@ function App() {
           : t(lang, "partialScanInterrupted", checkedCount),
       });
     };
-    scan().catch(error => {
+    // Sleeps in one-second steps so Stop takes effect within a second.
+    const stoppableSleep = async (ms: number) => {
+      for (let left = ms; left > 0; left -= 1000) {
+        checkStopped();
+        checkScanAccount();
+        await sleep(Math.min(1000, left));
+      }
+      checkStopped();
+    };
+
+    // Adaptive pace of the few-in-common requests: `slowdown` multiplies every
+    // wait, doubles when Instagram rate-limits and eases back after a clean
+    // stretch.
+    let slowdown = 1;
+    let requestsSinceRateLimit = 0;
+    const adaptPace = (hitsBefore: number) => {
+      if (rateLimitHits > hitsBefore) {
+        slowdown = Math.min(MUTUAL_MAX_SLOWDOWN, slowdown * 2);
+        requestsSinceRateLimit = 0;
+        return;
+      }
+      requestsSinceRateLimit++;
+      if (slowdown > 1 && requestsSinceRateLimit >= MUTUAL_SPEEDUP_AFTER) {
+        slowdown = Math.max(1, slowdown / 2);
+        requestsSinceRateLimit = 0;
+      }
+    };
+
+    const paceMutualLookup = async (lookupsDone: number) => {
+      while (scanningPausedRef.current) {
+        await stoppableSleep(1000);
+      }
+      checkStopped();
+      if (lookupsDone === 0) {
+        return;
+      }
+      await stoppableSleep(
+        slowdown *
+          (MIN_TIME_BETWEEN_MUTUAL_LOOKUPS + Math.random() * (MAX_TIME_BETWEEN_MUTUAL_LOOKUPS - MIN_TIME_BETWEEN_MUTUAL_LOOKUPS)),
+      );
+      if (lookupsDone % MUTUAL_LOOKUPS_BEFORE_LONG_SLEEP === 0) {
+        const longSleep = slowdown * MUTUAL_LONG_SLEEP_MS * (0.75 + Math.random() * 0.5);
+        setToast({ show: true, text: t(lang, "sleepingSafety", Math.round(longSleep / 1000)) });
+        await stoppableSleep(longSleep);
+      }
+    };
+
+    // "Few in common": for every account you follow, how many of the accounts
+    // you follow also follow it. Lookups are cached per account, so a run that
+    // stops (per-run cap, throttling, closed tab) resumes where it left off.
+    const scanMutuals = async () => {
+      const whitelistedIds = new Set(loadWhitelist().map(u => u.id));
+
+      // Phase 1: the viewer's following list. The index (whitelisted accounts
+      // included) is what the double-check matches followers against.
+      const following: UserNode[] = [];
+      const followingIndex = createFollowerIndex();
+      const seenIds = new Set<string>();
+      const addFollowing = (pageUsers: readonly RawFriendshipUser[]) => {
+        pageUsers.forEach(u => addFollowerToIndex(followingIndex, u));
+        following.push(...deduplicateUsersById(pageUsers.map(u => rawFriendshipUserToUserNode(u, false)), seenIds));
+      };
+      let followingCompleted: boolean;
+      const cachedFollowing = loadFollowingCache(viewerId);
+      if (cachedFollowing !== null) {
+        addFollowing(cachedFollowing.users);
+        followingCompleted = true;
+        setToast({
+          show: true,
+          text: t(lang, "usingCachedFollowing", Math.round((Date.now() - cachedFollowing.timestamp) / 60000), following.length),
+        });
+      } else {
+        const rawFollowing: RawFriendshipUser[] = [];
+        followingCompleted = await fetchList("following", FOLLOWING_PAGE_SAFETY_LIMIT, async pageUsers => {
+          rawFollowing.push(...pageUsers);
+          addFollowing(pageUsers);
+          setState(prevState =>
+            prevState.status === "scanning"
+              ? { ...prevState, percentage: Math.min(9, Math.round(10 * (1 - 1 / (1 + following.length / 300)))) }
+              : prevState,
+          );
+          setToast({ show: true, text: t(lang, "loadingFollowingProgress", following.length) });
+          return true;
+        });
+        if (followingCompleted) {
+          saveFollowingCache(rawFollowing, viewerId);
+        }
+      }
+      checkScanAccount();
+
+      if (!followingCompleted && following.length === 0) {
+        setState(prevState =>
+          prevState.status === "scanning" ? { ...prevState, isScanningActive: false } : prevState,
+        );
+        setToast({ show: true, text: t(lang, "scanFailedFollowing") });
+        return;
+      }
+
+      // Phase 2: per account not already settled in the cache, one
+      // mutual-followers lookup, then, when Instagram reports
+      // MUTUALS_VERIFY_UP_TO or fewer, a double-check against the account's
+      // own followers list. Every checked account goes into the results; the
+      // sidebar selector decides how many in common are shown. Each result
+      // stands on its own, so a partial following list or a capped run is
+      // still correct for what was checked.
+      const cache = loadMutualsCache(viewerId);
+      const needsDoubleCheck = (info: MutualInfo) =>
+        info.verified !== true && !info.capped && info.count <= MUTUALS_VERIFY_UP_TO;
+      const isSettled = (u: UserNode) => u.id in cache && !needsDoubleCheck(cache[u.id]);
+      const candidates = following.filter(u => !whitelistedIds.has(u.id));
+      const checkedUsers: UserNode[] = candidates.filter(isSettled);
+      const toCheck = candidates.filter(u => !isSettled(u));
+      // Instagram's following list comes newest follow first; checking from
+      // the other end shows the accounts followed longest ago (the ones due
+      // for an unfollow) first.
+      toCheck.reverse();
+      const total = candidates.length;
+      let checked = total - toCheck.length;
+      const progress = () => Math.min(99, 10 + Math.round((89 * checked) / Math.max(1, total)));
+
+      setState(prevState =>
+        prevState.status === "scanning"
+          ? {
+              ...prevState,
+              results: [...checkedUsers],
+              mutuals: { ...cache },
+              followingTotal: total,
+              totalScanned: checked,
+              percentage: progress(),
+            }
+          : prevState,
+      );
+
+      let requests = 0;
+      let stopReason: "throttled" | "user" | null = null;
+
+      // Rest between batches, counting down; Pause stops the clock.
+      const restBetweenBatches = async () => {
+        let msLeft = MUTUAL_BATCH_PAUSE_MS * (0.8 + Math.random() * 0.4);
+        while (msLeft > 0) {
+          checkScanAccount();
+          checkStopped();
+          if (!scanningPausedRef.current) {
+            const minutes = Math.floor(msLeft / 60000);
+            const seconds = Math.floor((msLeft % 60000) / 1000);
+            setToast({
+              show: true,
+              text: t(lang, "mutualBatchPause", MUTUAL_REQUESTS_PER_BATCH, `${minutes}:${String(seconds).padStart(2, "0")}`),
+            });
+            msLeft -= 1000;
+          }
+          await sleep(1000);
+        }
+        setToast({ show: false });
+      };
+
+      // Paced, retried request; every MUTUAL_REQUESTS_PER_BATCH requests the
+      // scan rests, then goes on by itself.
+      async function paced<T>(label: string, run: () => Promise<T>): Promise<RetryResult<T>> {
+        if (requests >= MUTUAL_REQUESTS_PER_BATCH) {
+          await restBetweenBatches();
+          requests = 0;
+        }
+        await paceMutualLookup(requests);
+        const hitsBefore = rateLimitHits;
+        const result = await withRetry(label, run);
+        checkScanAccount();
+        adaptPace(hitsBefore);
+        requests++;
+        return result;
+      }
+
+      type DoubleCheck =
+        | { readonly kind: "done"; readonly info: MutualInfo }
+        | { readonly kind: "skip" }
+        | { readonly kind: "stop" };
+
+      // Walks the account's followers and collects the ones you follow,
+      // stopping as soon as there are more than MUTUALS_VERIFY_UP_TO.
+      const doubleCheck = async (user: UserNode, knownUsernames: readonly string[]): Promise<DoubleCheck> => {
+        const found = new Map<string, string>(knownUsernames.map(name => [name.toLowerCase(), name]));
+        const finish = (capped: boolean, partial: boolean): DoubleCheck => {
+          const names = Array.from(found.values());
+          return {
+            kind: "done",
+            info: {
+              count: names.length,
+              capped,
+              usernames: names.slice(0, MUTUAL_NAMES_KEPT),
+              checkedAt: Date.now(),
+              limit: MUTUALS_LOOKUP_MAX,
+              verified: true,
+              partial,
+            },
+          };
+        };
+        let maxId: string | undefined;
+        for (let pageNumber = 1; ; pageNumber++) {
+          setToast({ show: true, text: t(lang, "mutualDoubleChecking", user.username, pageNumber) });
+          const result = await paced(`followers of ${user.username}`, () =>
+            fetchFriendshipsPage("followers", maxId, timings.usersPerSearchCycle, user.id),
+          );
+          if (!result.ok) {
+            return result.blocked ? { kind: "stop" } : { kind: "skip" };
+          }
+          const pageUsers = result.value.users ?? [];
+          for (const follower of pageUsers) {
+            if (isUserInFollowerIndex(followingIndex, follower)) {
+              found.set(follower.username.toLowerCase(), follower.username);
+            }
+          }
+          if (found.size > MUTUALS_VERIFY_UP_TO) {
+            return finish(true, false);
+          }
+          const nextMaxId = result.value.next_max_id;
+          const hasMore = Boolean(nextMaxId) && result.value.has_more !== false && pageUsers.length > 0;
+          if (!hasMore) {
+            return finish(false, false);
+          }
+          if (pageNumber >= MUTUALS_VERIFY_MAX_PAGES || nextMaxId === maxId) {
+            return finish(false, true);
+          }
+          maxId = nextMaxId;
+        }
+      };
+
+      try {
+        for (const user of toCheck) {
+          const cached = user.id in cache ? cache[user.id] : undefined;
+          let info: MutualInfo;
+          let knownUsernames: readonly string[];
+          if (cached !== undefined) {
+            // Looked up by an earlier run that had no double-check: only the
+            // double-check is missing.
+            info = cached;
+            knownUsernames = cached.usernames;
+          } else {
+            const lookup = await paced(`mutual_followers ${user.username}`, () =>
+              fetchMutualFollowers(user.id, MUTUALS_LOOKUP_MAX, MUTUAL_NAMES_KEPT),
+            );
+            if (!lookup.ok) {
+              if (lookup.blocked) {
+                stopReason = "throttled";
+                break;
+              }
+              // Not retryable (e.g. the account no longer exists): leave it unchecked.
+              continue;
+            }
+            info = {
+              count: lookup.value.count,
+              capped: lookup.value.capped,
+              usernames: lookup.value.usernames,
+              checkedAt: Date.now(),
+              limit: MUTUALS_LOOKUP_MAX,
+            };
+            knownUsernames = lookup.value.allUsernames;
+          }
+          if (needsDoubleCheck(info)) {
+            if (cached === undefined) {
+              // Kept unsettled, so a run stopped mid double-check does not
+              // repeat this lookup next time.
+              cache[user.id] = info;
+              saveMutualsCache(cache, viewerId);
+            }
+            const verdict = await doubleCheck(user, knownUsernames);
+            if (verdict.kind === "stop") {
+              stopReason = "throttled";
+              break;
+            }
+            if (verdict.kind === "skip") {
+              continue;
+            }
+            info = verdict.info;
+          }
+          const settled = info;
+          cache[user.id] = settled;
+          saveMutualsCache(cache, viewerId);
+          checked++;
+          checkedUsers.push(user);
+          setState(prevState =>
+            prevState.status === "scanning"
+              ? {
+                  ...prevState,
+                  results: [...prevState.results, user],
+                  mutuals: { ...prevState.mutuals, [user.id]: settled },
+                  totalScanned: checked,
+                  percentage: progress(),
+                }
+              : prevState,
+          );
+          setToast({
+            show: true,
+            text: t(lang, "mutualChecksProgress", checked, total) + (slowdown > 1 ? t(lang, "mutualSlowedDown", slowdown) : ""),
+          });
+        }
+
+      } catch (error) {
+        if (error !== scanStoppedByUser) {
+          throw error;
+        }
+        stopReason = "user";
+      }
+
+      const pending = total - checked;
+      setState(prevState =>
+        prevState.status === "scanning"
+          ? {
+              ...prevState,
+              percentage: 100,
+              isScanningActive: false,
+              results: checkedUsers,
+              mutualsPending: pending,
+              totalScanned: checked,
+            }
+          : prevState,
+      );
+      setToast({
+        show: true,
+        text: stopReason === "throttled"
+          ? t(lang, "mutualScanStopped")
+          : stopReason === "user"
+          ? t(lang, "mutualScanStoppedByUser", checked, total)
+          : pending > 0
+          ? t(lang, "mutualBatchDone", pending)
+          : t(lang, "mutualScanCompleted", checked),
+      });
+    };
+
+    (state.mode === "few_mutuals" ? scanMutuals() : scan()).catch(error => {
       if (error !== scanAccountChanged) {
         throw error;
       }
@@ -757,6 +1157,10 @@ function App() {
         try {
           const result = await unfollowUser(user, csrftoken);
           const success = result.outcome === "unfollowed";
+          if (success) {
+            removeFromFollowingCache(user.id);
+            applyUnfollowToMutualsCache(user);
+          }
           const isActionBlocked = result.outcome === "blocked";
           if (!success) {
             console.warn(`Unfollow for ${user.username} not confirmed: ${result.detail}`);
@@ -830,7 +1234,7 @@ function App() {
   let markup: React.JSX.Element;
   switch (state.status) {
     case "initial":
-      markup = <NotSearching onScan={onScan} lang={lang} cachedScan={cachedScan} onLoadCached={onLoadCached}></NotSearching>;
+      markup = <NotSearching onScan={() => onScan("non_followers")} onScanMutuals={() => onScan("few_mutuals")} lang={lang} cachedScan={cachedScan} onLoadCached={onLoadCached}></NotSearching>;
       break;
 
     case "scanning": {
@@ -839,6 +1243,7 @@ function App() {
         handleScanFilter={handleScanFilter}
         toggleUser={toggleUser}
         pauseScan={pauseScan}
+        stopScan={stopScan}
         setState={setState}
         scanningPaused={scanningPaused}
         UserCheckIcon={UserCheckIcon}

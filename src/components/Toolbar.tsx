@@ -93,6 +93,7 @@ export const Toolbar = ({
                       state.currentTab,
                       state.searchTerm,
                       state.filter,
+                      state.mutuals,
                     ),
                     t(lang, "copiedToClipboard")
                   );
@@ -112,7 +113,7 @@ export const Toolbar = ({
             title={t(lang, "exportJson")}
             onClick={() => {
               if (state.status === "scanning") {
-                exportToJSON(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter));
+                exportToJSON(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter, state.mutuals));
               }
             }}
             disabled={state.status !== "scanning"}
@@ -124,7 +125,7 @@ export const Toolbar = ({
             title={t(lang, "exportCsv")}
             onClick={() => {
               if (state.status === "scanning") {
-                exportToCSV(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter));
+                exportToCSV(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter, state.mutuals));
               }
             }}
             disabled={state.status !== "scanning"}
@@ -184,7 +185,7 @@ export const Toolbar = ({
                 disabled={Boolean(state.isScanningActive)}
                 checked={
                   (() => {
-                    const displayed = getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter);
+                    const displayed = getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter, state.mutuals);
                     const pageUsers = getCurrentPageUnfollowers(displayed, state.page);
                     return pageUsers.length > 0 && pageUsers.every(u => state.selectedResults.some(s => s.id === u.id));
                   })()
@@ -210,6 +211,7 @@ export const Toolbar = ({
                       state.currentTab,
                       state.searchTerm,
                       state.filter,
+                      state.mutuals,
                     );
                     return displayed.length > 0 && displayed.every(u => state.selectedResults.some(s => s.id === u.id));
                   })()

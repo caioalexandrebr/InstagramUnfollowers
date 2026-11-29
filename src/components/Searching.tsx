@@ -1,8 +1,10 @@
 import React from "react";
-import { assertUnreachable, getCurrentPageUnfollowers, getMaxPage, getUsersForDisplay, isWithoutProfilePicture } from "../utils/utils";
+import { assertUnreachable, getCurrentPageUnfollowers, getMaxPage, getUsersForDisplay, hasAtMostMutuals, isWithoutProfilePicture } from "../utils/utils";
 import { State } from "../model/state";
 import { UserNode } from "../model/user";
-import { WHITELISTED_RESULTS_STORAGE_KEY } from "../constants/constants";
+import { MutualInfo } from "../model/mutual-info";
+import { FEW_MUTUALS_THRESHOLD, MUTUAL_NAMES_SHOWN, MUTUALS_LOOKUP_MAX, MUTUALS_VERIFY_MAX_PAGES } from "../constants/constants";
+import { saveWhitelist } from "../utils/whitelist-manager";
 import { Language, t } from "../utils/i18n";
 
 
@@ -11,6 +13,7 @@ export interface SearchingProps {
   setState: (state: State) => void;
   scanningPaused: boolean;
   pauseScan: () => void;
+  stopScan?: () => void;
   handleScanFilter: (e: React.ChangeEvent<HTMLInputElement>) => void;
   toggleUser: (checked: boolean, user: UserNode) => void;
   UserCheckIcon: React.FC;
@@ -18,11 +21,25 @@ export interface SearchingProps {
   lang: Language;
 }
 
+const formatMutuals = (info: MutualInfo, lang: Language): string => {
+  if (info.count === 0 && !info.capped) {
+    return t(lang, "mutualsNone");
+  }
+  const shown = info.usernames.slice(0, MUTUAL_NAMES_SHOWN);
+  const names = shown.join(", ");
+  const others = info.count - shown.length;
+  if (others <= 0 && !info.capped) {
+    return t(lang, "mutualsWith", names);
+  }
+  return t(lang, "mutualsWithMore", names, info.capped ? `${others}+` : others);
+};
+
 export const Searching = ({
   state,
   setState,
   scanningPaused,
   pauseScan,
+  stopScan,
   handleScanFilter,
   toggleUser,
   UserCheckIcon,
@@ -39,7 +56,24 @@ export const Searching = ({
     state.currentTab,
     state.searchTerm,
     state.filter,
+    state.mutuals,
   );
+  const isMutualsMode = state.mode === "few_mutuals";
+  const maxMutuals = state.filter.maxMutuals ?? FEW_MUTUALS_THRESHOLD;
+  const setMaxMutuals = (value: number) => {
+    if (value === maxMutuals) {
+      return;
+    }
+    if (state.selectedResults.length > 0 && !confirm("Changing filter options will clear selected users")) {
+      return;
+    }
+    setState({
+      ...state,
+      page: 1,
+      selectedResults: [],
+      filter: { ...state.filter, maxMutuals: value },
+    });
+  };
   let currentLetter = "";
 
   const onNewLetter = (firstLetter: string) => {
@@ -72,10 +106,7 @@ export const Searching = ({
         assertUnreachable(state.currentTab);
     }
 
-    localStorage.setItem(
-      WHITELISTED_RESULTS_STORAGE_KEY,
-      JSON.stringify(whitelistedResults),
-    );
+    saveWhitelist(whitelistedResults);
     setState({
       ...state,
       whitelistedResults,
@@ -88,7 +119,7 @@ export const Searching = ({
       <aside className="app-sidebar">
         <div className="sidebar-content">
           <div className="panel-heading">
-            <span>{t(lang, "scanner")}</span>
+            <span>{isMutualsMode ? t(lang, "fewMutuals") : t(lang, "scanner")}</span>
             <strong>{state.percentage}%</strong>
           </div>
           <menu className="sidebar-filters-grid">
@@ -121,6 +152,30 @@ export const Searching = ({
               &nbsp;{t(lang, "noPic")}
             </label>
           </menu>
+          {isMutualsMode && (
+            <div className="mutuals-selector">
+              <p>{t(lang, "mutualsMax")}</p>
+              <div className="mutuals-stepper">
+                <button
+                  type="button"
+                  aria-label="−"
+                  disabled={maxMutuals === 0}
+                  onClick={() => setMaxMutuals(maxMutuals === Infinity ? MUTUALS_LOOKUP_MAX : maxMutuals - 1)}
+                >
+                  −
+                </button>
+                <output aria-live="polite">{maxMutuals === Infinity ? "∞" : maxMutuals}</output>
+                <button
+                  type="button"
+                  aria-label="+"
+                  disabled={maxMutuals === Infinity}
+                  onClick={() => setMaxMutuals(maxMutuals >= MUTUALS_LOOKUP_MAX ? Infinity : maxMutuals + 1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="sidebar-buttons-grid">
             <button
@@ -188,8 +243,12 @@ export const Searching = ({
               <h4>{t(lang, "scanSummary")}</h4>
               <div className="summary-grid">
                 <div className="summary-item">
-                  <span>{t(lang, "nonFollowers")}</span>
-                  <strong>{state.results.filter(u => !u.follows_viewer).length}</strong>
+                  <span>{isMutualsMode ? `${t(lang, "fewMutuals")} (${maxMutuals === Infinity ? "∞" : `≤${maxMutuals}`})` : t(lang, "nonFollowers")}</span>
+                  <strong>
+                    {isMutualsMode
+                      ? state.results.filter(u => hasAtMostMutuals(state.mutuals?.[u.id], maxMutuals)).length
+                      : state.results.filter(u => !u.follows_viewer).length}
+                  </strong>
                 </div>
                 <div className="summary-item">
                   <span>{t(lang, "verified")}</span>
@@ -209,6 +268,15 @@ export const Searching = ({
             >
               {scanningPaused ? t(lang, "resume") : t(lang, "pause")}
             </button>
+            {isMutualsMode && state.isScanningActive && stopScan && (
+              <button
+                className="button-control button-pause"
+                title={t(lang, "stopScanHint")}
+                onClick={stopScan}
+              >
+                {t(lang, "stopScan")}
+              </button>
+            )}
             <div className="sidebar-pagination">
               <div className="pagination-controls">
                 <a
@@ -288,6 +356,11 @@ export const Searching = ({
         </button>
       </aside>
       <article className="results-container">
+        {isMutualsMode && !state.isScanningActive && (state.mutualsPending ?? 0) > 0 && (
+          <div className="scan-warning-banner scan-incomplete-banner" role="status">
+            <span>{t(lang, "mutualPendingBanner", state.totalScanned ?? 0, state.followingTotal ?? 0)}</span>
+          </div>
+        )}
         {state.scanIncomplete && (
           <div className="scan-warning-banner scan-incomplete-banner" role="alert">
             <span>{t(lang, "partialScanWarning")}</span>
@@ -355,10 +428,7 @@ export const Searching = ({
                         default:
                           assertUnreachable(state.currentTab);
                       }
-                      localStorage.setItem(
-                        WHITELISTED_RESULTS_STORAGE_KEY,
-                        JSON.stringify(whitelistedResults),
-                      );
+                      saveWhitelist(whitelistedResults);
                       setState({ ...state, whitelistedResults });
                     }}
                   >
@@ -385,6 +455,12 @@ export const Searching = ({
                       {user.username}
                     </a>
                     <span className="fs-medium">{user.full_name}</span>
+                    {isMutualsMode && state.mutuals?.[user.id] !== undefined && (
+                      <span className="fs-medium mutuals-line">
+                        {formatMutuals(state.mutuals[user.id], lang)}
+                        {state.mutuals[user.id].partial === true && t(lang, "mutualsPartial", MUTUALS_VERIFY_MAX_PAGES * 25)}
+                      </span>
+                    )}
                   </div>
                   {user.is_verified && <div className="verified-badge">✔</div>}
                   {user.is_private && (

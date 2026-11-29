@@ -1,4 +1,5 @@
 import { UserNode } from "../model/user";
+import { MutualInfo } from "../model/mutual-info";
 import { DEFAULT_USERS_PER_SEARCH_CYCLE, INSTAGRAM_ASBD_ID, INSTAGRAM_WEB_APP_ID, UNFOLLOWERS_PER_PAGE, WITHOUT_PROFILE_PICTURE_URL_IDS } from "../constants/constants";
 import { ScanningTab } from "../model/scanning-tab";
 import { ScanningFilter } from "../model/scanning-filter";
@@ -85,12 +86,21 @@ export function isWithoutProfilePicture(user: UserNode): boolean {
   return WITHOUT_PROFILE_PICTURE_URL_IDS.some(id => user.profile_pic_url.includes(id));
 }
 
+// `max` may be Infinity: every checked account, capped ones included.
+export function hasAtMostMutuals(info: MutualInfo | undefined, max: number): boolean {
+  if (info === undefined) {
+    return false;
+  }
+  return max === Infinity || (!info.capped && info.count <= max);
+}
+
 export function getUsersForDisplay(
   results: readonly UserNode[],
   whitelistedResults: readonly UserNode[],
   currentTab: ScanningTab,
   searchTerm: string,
   filter: ScanningFilter,
+  mutuals?: Readonly<Record<string, MutualInfo>>,
 ): readonly UserNode[] {
   const users: UserNode[] = [];
   const whitelistedIds = new Set(whitelistedResults.map(user => user.id));
@@ -122,6 +132,9 @@ export function getUsersForDisplay(
       continue;
     }
     if (!filter.showWithOutProfilePicture && isWithoutProfilePicture(result)) {
+      continue;
+    }
+    if (filter.maxMutuals !== undefined && !hasAtMostMutuals(mutuals?.[result.id], filter.maxMutuals)) {
       continue;
     }
     const userMatchesSearchTerm =
@@ -492,6 +505,28 @@ async function fetchFriendshipsPageFromUrl(url: string, headers?: Record<string,
     throw new InstagramApiError(response.status, data?.message || `Instagram returned failure status for ${url}`);
   }
   return data as FriendshipsPage;
+}
+
+// Accounts the viewer follows that also follow `userId` (the "Followed by"
+// line on a profile). Same endpoint instagram.com's own mutual-followers list
+// calls (Nov 2026). Asking for `limit + 1` users is enough to tell whether the
+// account has `limit` or fewer in common, and how many exactly if so.
+export async function fetchMutualFollowers(
+  userId: string,
+  limit: number,
+  namesToKeep: number,
+): Promise<{ readonly count: number; readonly usernames: readonly string[]; readonly allUsernames: readonly string[]; readonly capped: boolean }> {
+  const pageSize = limit + 1;
+  const page = await fetchFriendshipsPageFromUrl(
+    `https://www.instagram.com/api/v1/friendships/${encodeURIComponent(userId)}/mutual_followers/?page_size=${pageSize}`,
+  );
+  const usernames = (page.users ?? []).map(u => u.username);
+  return {
+    count: Math.min(usernames.length, limit),
+    usernames: usernames.slice(0, namesToKeep),
+    allUsernames: usernames.slice(0, limit),
+    capped: usernames.length > limit || Boolean(page.next_max_id),
+  };
 }
 
 export function rawFriendshipUserToUserNode(raw: RawFriendshipUser, followsViewer: boolean): UserNode {
