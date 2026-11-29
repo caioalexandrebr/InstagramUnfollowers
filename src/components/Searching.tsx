@@ -358,7 +358,7 @@ export const Searching = ({
       </aside>
       <article className="results-container">
         {isMutualsMode && !state.isScanningActive && (state.mutualsPending ?? 0) > 0 && (
-          <div className="scan-warning-banner scan-incomplete-banner" role="status">
+          <div className="scan-warning-banner scan-info-banner" role="status">
             <span>{t(lang, "mutualPendingBanner", state.totalScanned ?? 0, state.followingTotal ?? 0)}</span>
           </div>
         )}
@@ -447,14 +447,17 @@ export const Searching = ({
                     </span>
                   </div>
                   <div className="flex column m-medium">
-                    <a
-                      className="fs-xlarge"
-                      target="_blank"
-                      href={`/${user.username}`}
-                      rel="noreferrer"
-                    >
-                      {user.username}
-                    </a>
+                    <span className="username-line">
+                      <a
+                        className="fs-xlarge"
+                        target="_blank"
+                        href={`/${user.username}`}
+                        rel="noreferrer"
+                      >
+                        {user.username}
+                      </a>
+                      {user.is_verified && <span className="verified-badge">✔</span>}
+                    </span>
                     <span className="fs-medium">{user.full_name}</span>
                     {isMutualsMode && state.mutuals?.[user.id] !== undefined && (
                       <span className="fs-medium mutuals-line">
@@ -463,7 +466,6 @@ export const Searching = ({
                       </span>
                     )}
                   </div>
-                  {user.is_verified && <div className="verified-badge">✔</div>}
                   {user.is_private && (
                     <div className="flex justify-center w-100">
                       <span className="private-indicator">{t(lang, "private")}</span>

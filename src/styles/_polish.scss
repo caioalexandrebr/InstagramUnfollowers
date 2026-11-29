@@ -1,0 +1,142 @@
+// Visual fixes (fork-only). main.scss has an older layer with `html .iu ...`
+// selectors that beat the redesign's `.iu ...` ones, which left mismatched
+// sizes: oval avatars (75px wide, 68px tall), oversized tabs and section
+// letters, and badges that moved around each row. These rules use the same
+// `html .iu` weight and load last, so main.scss stays untouched.
+
+$avatar-size: 3.5rem;
+
+// ---------------------------------------------------------------------------
+// Result rows
+// ---------------------------------------------------------------------------
+
+html .iu .results-container .result-item {
+    min-height: 0;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+}
+
+html .iu .results-container .result-item > .flex.grow {
+    min-width: 0;
+    gap: 0.6rem;
+}
+
+// A real circle, the same size in every row.
+html .iu .results-container .result-item .avatar-container {
+    flex: 0 0 $avatar-size;
+    width: $avatar-size;
+    height: $avatar-size;
+}
+
+html .iu .results-container .result-item .avatar-container .avatar {
+    display: block;
+    width: $avatar-size;
+    height: $avatar-size;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html .iu .avatar-container::after {
+    border-radius: 50%;
+}
+
+// Name, full name and "followed by" on one line each, cut with … when long.
+html .iu .results-container .result-item .flex.column.m-medium {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 0.25rem;
+    gap: 0.1rem;
+
+    > * {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
+
+// Verified tick right after the username, like on Instagram.
+html .iu .results-container .result-item .username-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    a {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+html .iu .results-container .result-item .verified-badge {
+    flex-shrink: 0;
+    min-width: 0;
+    width: 1.05rem;
+    height: 1.05rem;
+    padding: 0;
+    font-size: 0.62rem;
+}
+
+// The private badge's wrapper was centered in the leftover space, so its
+// position depended on the name's length. Now it sits at the right edge.
+html .iu .results-container .result-item .w-100 {
+    width: auto;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+html .iu .results-container .result-item .private-indicator {
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+// ---------------------------------------------------------------------------
+// Header: the search box gives up space first, so the buttons never get cut
+// on 1280-1440px screens (labels do not wrap, see _themes.scss).
+// ---------------------------------------------------------------------------
+
+html .iu .toolbar-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+}
+
+html .iu .app-header .search-bar {
+    flex: 0 1 18rem;
+    width: auto;
+    min-width: 6rem;
+}
+
+// ---------------------------------------------------------------------------
+// Tabs and section letters
+// ---------------------------------------------------------------------------
+
+html .iu .tabs-container {
+    padding: 0.75rem 1.25rem;
+}
+
+html .iu .tabs-container .tab {
+    padding: 0.55rem 1rem;
+    font-size: 0.92rem;
+    font-weight: 800;
+}
+
+html .iu .results-container .alphabet-character {
+    margin: 1rem 1.25rem 0.5rem;
+    padding: 0 0 0.35rem;
+    font-size: 1.05rem;
+}
+
+// ---------------------------------------------------------------------------
+// "N of M accounts checked" is progress, not an error: info color, not red.
+// ---------------------------------------------------------------------------
+
+html .iu .scan-warning-banner.scan-info-banner {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--cyan) 10%, transparent);
+    color: var(--cyan);
+}
