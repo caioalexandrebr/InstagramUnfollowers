@@ -77,7 +77,8 @@ export const ptBR: Readonly<Record<TranslationKey, string>> = {
   timeBetweenUnfollows: "Tempo padrão entre cada deixar de seguir",
   timeToWaitAfterFiveUnfollows: "Tempo padrão de espera a cada cinco contas deixadas de seguir",
   usersPerSearchCycle: "Contas buscadas por requisição (count)",
-  settingsWarning1: "ATENÇÃO: mudar estas configurações pode fazer sua conta ser banida.",
+  // Shown after warningPrefix, so it does not repeat "ATENÇÃO:".
+  settingsWarning1: "mudar estas configurações pode fazer sua conta ser banida.",
   settingsWarning2: "USE POR SUA CONTA E RISCO!!!!",
   saveSettings: "Salvar configurações",
   cancel: "Cancelar",
