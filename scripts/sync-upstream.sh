@@ -10,8 +10,8 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-# public/index.html is build output: every `npm run build` rewrites it, and it is
-# never committed here (the original project blocks it in PRs too).
+# Every `npm run build` rewrites the script line of public/index.html; that line
+# is build output and never committed (the page around it is).
 git restore public/index.html 2>/dev/null || true
 
 if [ -n "$(git status --porcelain)" ]; then

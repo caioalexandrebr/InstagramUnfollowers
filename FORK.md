@@ -24,7 +24,9 @@ A página se atualiza sozinha a cada push no `master` (workflow
 
 - `master` é a versão do fork: o projeto original + as suas melhorias.
 - Cada melhoria nova nasce num branch a partir de `master` e volta para `master` com merge.
-- `public/index.html` é gerado pelo build e **nunca** entra em commit (o original também bloqueia isso).
+- `public/index.html` é a página do GitHub Pages. O visual dela (Dracula, pt-BR) entra em commit;
+  a linha `const instagramScript = "..."` é preenchida pelo build e não entra (o script de
+  sincronização desfaz essa mudança sozinho).
 
 ## Trazer as atualizações do projeto original
 
