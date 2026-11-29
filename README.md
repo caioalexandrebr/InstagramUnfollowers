@@ -3,7 +3,7 @@
 [![Maintenance](https://img.shields.io/maintenance/yes/2026)](https://github.com/davidarroyo1234/InstagramUnfollowers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Fork:** Portuguese (default), color themes, a "few in common" scan and per-account data.
+> **Fork:** Portuguese (default), color themes, a "few in common" scan, a daily unfollow limit, unfollow history and per-account data.
 > Use it at **https://caioalexandrebr.github.io/InstagramUnfollowers/**. The English and Spanish
 > sections below describe the [original project](https://github.com/davidarroyo1234/InstagramUnfollowers).
 
@@ -37,11 +37,13 @@ Ache quem você segue e não te segue de volta, ou tem poucos seguidores em comu
 
 ### ✨ O que este fork adiciona
 
-- 🔎 **Poucos em comum**: mostra quem você segue e que poucas (ou nenhuma) das contas que você segue também seguem. Escolha o limite de 0 a ∞, e a lista filtra na hora. Contagens baixas são conferidas nos seguidores da própria conta, porque o "Seguido por" do Instagram às vezes diz 0 errado.
+- 🔎 **Poucos em comum**: mostra quem você segue e que poucas (ou nenhuma) das contas que você segue também seguem. Escolha o limite de 0 a ∞, e a lista filtra na hora. Contagens baixas são conferidas nos seguidores da própria conta, porque o "Seguido por" do Instagram às vezes diz 0 errado. Quem te segue de volta ganha a etiqueta **Te segue**, e o filtro **Só quem não te segue** mostra primeiro os melhores candidatos.
+- 🛑 **Limite diário de unfollows**: por conta, padrão 150 (ajustável em Configurações; 0 desliga). A fila para sozinha ao bater o limite, somando todas as execuções do dia.
+- 📜 **Histórico de unfollows**: cada unfollow confirmado pelo Instagram fica salvo por conta, com totais de hoje, 7 dias e geral e exportação em CSV. Contas que você já tinha deixado de seguir e voltou a seguir aparecem marcadas.
 - 💾 **Continua de onde parou**: cada checagem fica salva no navegador (3 dias para quem tem até 5 em comum, 30 dias para o resto). Ao deixar de seguir alguém, as contas que dependiam dela são atualizadas sem novo scan.
-- 🐢 **Ritmo que se adapta**: as checagens aceleram sozinhas e desaceleram quando o Instagram pede para esperar. Lotes com pausa automática e botão **Parar** que guarda o que já foi checado.
-- 👥 **Várias contas**: lista protegida, análises e checagens ficam separadas por conta. A tela mostra de qual @ são os dados.
-- 🎨 **Temas**: Dracula (padrão), Original, Violeta e Grafite azul, em Configurações. Fonte Inter.
+- 🐢 **Ritmo que se adapta**: as checagens aceleram sozinhas e desaceleram quando o Instagram pede para esperar. Lotes com pausa automática e botão **Parar** que guarda o que já foi checado. O progresso aparece numa linha fixa na barra lateral, sem pipocar avisos.
+- 👥 **Várias contas**: lista protegida, análises, checagens, histórico e limite diário ficam separados por conta. A tela mostra de qual @ são os dados.
+- 🎨 **Temas e visual**: Dracula (padrão), Original, Violeta e Grafite azul, em Configurações. Fonte Inter, layout centralizado que fica bom até em monitor ultrawide.
 - 🇧🇷 **Português**: idioma padrão, junto com inglês e espanhol.
 - 🖥️ **Tela acordada**: o computador não bloqueia a tela enquanto um scan ou unfollow roda (com a aba visível).
 
