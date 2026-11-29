@@ -66,6 +66,61 @@ export function exportUnfollowHistoryToCSV(records: ReadonlyArray<{ readonly id:
   downloadBlob(blob, `unfollow-history-${account ? `${account}-` : ''}${stamp}.csv`);
 }
 
+/**
+ * A count as Instagram writes it in page text: "4,745", "4.745", "12.3K",
+ * "12,3 mil", "1,2 mi", "1.2M". Null when there is no number.
+ */
+export function parseInstagramCount(text: string): number | null {
+  const match = /(\d[\d.,]*)\s*(mil|mi|k|m)?\b/i.exec(text);
+  if (!match) {
+    return null;
+  }
+  // Optional group: undefined at runtime when there is no suffix.
+  const suffix = (match[2] as string | undefined)?.toLowerCase() ?? '';
+  if (suffix === '') {
+    const plain = Number(match[1].replace(/[.,]/g, ''));
+    return Number.isFinite(plain) ? plain : null;
+  }
+  const value = Number(match[1].replace(',', '.'));
+  const multiplier = suffix === 'k' || suffix === 'mil' ? 1e3 : 1e6;
+  return Number.isFinite(value) ? Math.round(value * multiplier) : null;
+}
+
+/**
+ * Your follower and following totals, read from your own profile page's
+ * description ("4,745 followers, 2,618 following, 78 posts"): one page visit,
+ * not an API call. Fields are missing when the page could not be read.
+ */
+export async function fetchProfileTotals(username: string): Promise<{ followers?: number; following?: number }> {
+  try {
+    const response = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, { credentials: 'include' });
+    if (!response.ok) {
+      return {};
+    }
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const description =
+      page.querySelector('meta[property="og:description"]')?.getAttribute('content') ??
+      page.querySelector('meta[name="description"]')?.getAttribute('content') ??
+      '';
+    const totals: { followers?: number; following?: number } = {};
+    for (const part of description.split(/\s[-—]\s/)[0].split(/,\s+/)) {
+      const lower = part.toLowerCase();
+      const count = parseInstagramCount(part);
+      if (count === null) {
+        continue;
+      }
+      if (/seguidor|follower/.test(lower)) {
+        totals.followers = count;
+      } else if (/seguindo|following|seguidos/.test(lower)) {
+        totals.following = count;
+      }
+    }
+    return totals;
+  } catch {
+    return {};
+  }
+}
+
 export function getMaxPage(nonFollowersList: readonly UserNode[]): number {
   const pageCalc = Math.ceil(nonFollowersList.length / UNFOLLOWERS_PER_PAGE);
   return pageCalc < 1 ? 1 : pageCalc;

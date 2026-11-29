@@ -46,6 +46,7 @@ import {
   FriendshipsPage,
   getCookie,
   findViewerUsernameInPage,
+  fetchProfileTotals,
   getCurrentPageUnfollowers,
   getUsersForDisplay,
   InstagramApiError,
@@ -56,6 +57,7 @@ import {
   unfollowUser,
 } from "./utils/utils";
 import { NotSearching } from "./components/NotSearching";
+import { LiveStatus } from "./components/ScanStatus";
 import { State } from "./model/state";
 import { Searching } from "./components/Searching";
 import { Toolbar } from "./components/Toolbar";
@@ -128,6 +130,9 @@ const _getPreviewMutuals = (): Record<string, MutualInfo> => ({
   "9": { count: 50, capped: true, usernames: ["alina.frames", "elias.market", "juniper.signal"], checkedAt: 0 },
 });
 
+// "2,470" / "2.470" in the UI language.
+const formatCount = (n: number, lang: Language): string => n.toLocaleString(lang);
+
 function App() {
   const [state, setState] = useState<State>({
     ...(
@@ -154,7 +159,7 @@ function App() {
   // Live progress of the running scan or unfollow queue ("Indexing followers
   // (222 loaded)..."). Shown in the sidebar and replaced in place, instead of a
   // new toast per page that slid in again every time.
-  const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState<LiveStatus | null>(null);
   // `sticky` toasts (errors, blocks, account changes) stay until closed; the
   // rest close by themselves after TOAST_AUTO_HIDE_MS.
   const [toast, setToast] = useState<{ readonly show: false } | { readonly show: true; readonly text: string; readonly sticky?: boolean }>({
@@ -557,6 +562,17 @@ function App() {
       return;
     }
 
+    // Your follower and following totals, for "599/2,470" in the status line.
+    // Read from your profile page in the background; the counts show alone
+    // until (or if never) they arrive.
+    const totals: { followers?: number; following?: number } = {};
+    const viewerUsername = currentAccountLabel()?.slice(1);
+    if (viewerUsername) {
+      void fetchProfileTotals(viewerUsername).then(found => Object.assign(totals, found));
+    }
+    const ofTotal = (count: number, total?: number): string =>
+      total !== undefined && total >= count ? `${formatCount(count, lang)}/${formatCount(total, lang)}` : formatCount(count, lang);
+
     const scanAccountChanged = new Error("Instagram account changed during scan");
     const scanStoppedByUser = new Error("Scan stopped by the user");
     const checkStopped = () => {
@@ -614,7 +630,7 @@ function App() {
               : 5 * retries;
             for (let sec = waitSeconds; sec > 0; sec--) {
               checkScanAccount();
-              setLiveStatus(t(lang, "rateLimitPause", sec));
+              setLiveStatus({ label: t(lang, "statusRateLimit"), value: `${sec}s` });
               await sleep(1000);
             }
             continue;
@@ -657,7 +673,7 @@ function App() {
           0,
           timings.timeToWaitAfterFiveSearchCycles + (Math.random() * 10000 - 5000), // +/- 5 seconds
         );
-        setLiveStatus(t(lang, "sleepingSafety", Math.round(longSleepVar / 1000)));
+        setLiveStatus({ label: t(lang, "statusPause"), value: `${Math.round(longSleepVar / 1000)}s` });
         await sleep(longSleepVar);
       }
     };
@@ -733,7 +749,7 @@ function App() {
             : prevState,
         );
 
-        setLiveStatus(t(lang, "indexingFollowersProgress", followersCount));
+        setLiveStatus({ label: t(lang, "statusFollowers"), value: ofTotal(followersCount, totals.followers) });
 
         return true;
       };
@@ -801,7 +817,7 @@ function App() {
             : prevState,
         );
 
-        setLiveStatus(t(lang, "scanningFollowingProgress", checkedCount));
+        setLiveStatus({ label: t(lang, "statusCheckingFollowing"), value: ofTotal(checkedCount, totals.following) });
 
         return true;
       };
@@ -896,7 +912,7 @@ function App() {
       );
       if (lookupsDone % MUTUAL_LOOKUPS_BEFORE_LONG_SLEEP === 0) {
         const longSleep = slowdown * MUTUAL_LONG_SLEEP_MS * (0.75 + Math.random() * 0.5);
-        setLiveStatus(t(lang, "sleepingSafety", Math.round(longSleep / 1000)));
+        setLiveStatus({ label: t(lang, "statusPause"), value: `${Math.round(longSleep / 1000)}s` });
         await stoppableSleep(longSleep);
       }
     };
@@ -935,7 +951,7 @@ function App() {
               ? { ...prevState, percentage: Math.min(9, Math.round(10 * (1 - 1 / (1 + following.length / 300)))) }
               : prevState,
           );
-          setLiveStatus(t(lang, "loadingFollowingProgress", following.length));
+          setLiveStatus({ label: t(lang, "statusFollowing"), value: ofTotal(following.length, totals.following) });
           return true;
         });
         if (followingCompleted) {
@@ -961,7 +977,7 @@ function App() {
         const followersCompleted = await fetchList("followers", FOLLOWERS_PAGE_SAFETY_LIMIT, async pageUsers => {
           pageUsers.forEach(u => addFollowerToIndex(index, u));
           loaded += pageUsers.length;
-          setLiveStatus(t(lang, "indexingFollowersProgress", loaded));
+          setLiveStatus({ label: t(lang, "statusFollowers"), value: ofTotal(loaded, totals.followers) });
           return true;
         });
         checkScanAccount();
@@ -1028,7 +1044,7 @@ function App() {
           if (!scanningPausedRef.current) {
             const minutes = Math.floor(msLeft / 60000);
             const seconds = Math.floor((msLeft % 60000) / 1000);
-            setLiveStatus(t(lang, "mutualBatchPause", MUTUAL_REQUESTS_PER_BATCH, `${minutes}:${String(seconds).padStart(2, "0")}`));
+            setLiveStatus({ label: t(lang, "statusBatchRest"), value: `${minutes}:${String(seconds).padStart(2, "0")}` });
             msLeft -= 1000;
           }
           await sleep(1000);
@@ -1077,7 +1093,7 @@ function App() {
         };
         let maxId: string | undefined;
         for (let pageNumber = 1; ; pageNumber++) {
-          setLiveStatus(t(lang, "mutualDoubleChecking", user.username, pageNumber));
+          setLiveStatus({ label: t(lang, "statusDoubleCheck", user.username), value: t(lang, "statusPage", pageNumber) });
           const result = await paced(`followers of ${user.username}`, () =>
             fetchFriendshipsPage("followers", maxId, timings.usersPerSearchCycle, user.id),
           );
@@ -1169,7 +1185,7 @@ function App() {
                 }
               : prevState,
           );
-          setLiveStatus(t(lang, "mutualChecksProgress", checked, total) + (slowdown > 1 ? t(lang, "mutualSlowedDown", slowdown) : ""));
+          setLiveStatus({ label: t(lang, "statusInCommon") + (slowdown > 1 ? t(lang, "statusSlower", slowdown) : ""), value: ofTotal(checked, total) });
         }
 
       } catch (error) {
@@ -1258,10 +1274,10 @@ function App() {
           setState(prevState => (prevState.status === "unfollowing" ? { ...prevState, aborted: true } : prevState));
           break;
         }
-        setLiveStatus(
-          t(lang, "unfollowingProgress", user.username, counter, state.selectedResults.length) +
-          (dailyLimit > 0 ? t(lang, "unfollowedTodayOf", doneToday, dailyLimit) : ""),
-        );
+        setLiveStatus({
+          label: t(lang, "statusUnfollowing"),
+          value: `${counter}/${state.selectedResults.length}` + (dailyLimit > 0 ? t(lang, "statusToday", `${doneToday}/${dailyLimit}`) : ""),
+        });
         try {
           const result = await unfollowUser(user, csrftoken);
           const success = result.outcome === "unfollowed";
@@ -1327,7 +1343,7 @@ function App() {
         await sleep(Math.floor(Math.random() * (timings.timeBetweenUnfollows * 1.2 - timings.timeBetweenUnfollows)) + timings.timeBetweenUnfollows);
 
         if (counter % 5 === 0) {
-          setLiveStatus(t(lang, "sleepingSafety", `${Math.round(timings.timeToWaitAfterFiveUnfollows / 60000)}m`));
+          setLiveStatus({ label: t(lang, "statusPause"), value: `${Math.round(timings.timeToWaitAfterFiveUnfollows / 60000)}min` });
           await sleep(timings.timeToWaitAfterFiveUnfollows);
         }
       }

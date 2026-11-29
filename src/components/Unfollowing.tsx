@@ -2,13 +2,13 @@ import React from "react";
 import { getUnfollowLogForDisplay } from "../utils/utils";
 import { State } from "../model/state";
 import { Language, t } from "../utils/i18n";
-import { ScanStatus } from "./ScanStatus";
+import { LiveStatus, ScanStatus } from "./ScanStatus";
 
 interface UnfollowingProps {
   state: State;
   handleUnfollowFilter: (e: React.ChangeEvent<HTMLInputElement>) => void;
   lang: Language;
-  status?: string | null;
+  status?: LiveStatus | null;
 }
 
 export const Unfollowing = (
@@ -30,7 +30,7 @@ export const Unfollowing = (
           <span>{t(lang, "unfollowQueue")}</span>
           <strong>{state.percentage}%</strong>
         </div>
-        <ScanStatus text={status} />
+        <ScanStatus status={status} />
         <menu className="flex column grow m-clear p-clear">
           <p>{t(lang, "filters")}</p>
           <label className="badge m-small">

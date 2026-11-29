@@ -254,32 +254,41 @@ html .iu .app-sidebar > menu {
 
 html .iu .scan-status {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.5rem;
     margin: -0.35rem 0 0.85rem;
-    padding: 0.55rem 0.7rem;
+    padding: 0.5rem 0.7rem;
     border: 1px solid color-mix(in srgb, var(--cyan) 28%, transparent);
     border-radius: 7px;
     background: color-mix(in srgb, var(--cyan) 8%, transparent);
     color: var(--cyan);
     font-size: 0.78rem;
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
 html .iu .scan-status-dot {
     flex-shrink: 0;
     width: 0.5rem;
     height: 0.5rem;
-    margin-top: 0.3rem;
     border-radius: 50%;
     background: var(--cyan);
     animation: scan-status-pulse 1.4s ease-in-out infinite;
 }
 
-html .iu .scan-status-text {
+// The label gives way first ("…"); the number on the right always shows.
+html .iu .scan-status-label {
+    flex: 1 1 auto;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html .iu .scan-status-value {
+    flex-shrink: 0;
+    color: var(--text);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
 }
 
 @keyframes scan-status-pulse {
