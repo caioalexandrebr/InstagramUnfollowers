@@ -114,6 +114,13 @@ export const Searching = ({
     });
   };
 
+  // The whole window scrolls (the sidebar is sticky), so a new page would
+  // otherwise open at the scroll position of the previous one.
+  const goToPage = (page: number) => {
+    setState({ ...state, page });
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <section className="workspace-layout">
       <aside className="app-sidebar">
@@ -282,10 +289,7 @@ export const Searching = ({
                 <a
                   onClick={() => {
                     if (state.page - 1 > 0) {
-                      setState({
-                        ...state,
-                        page: state.page - 1,
-                      });
+                      goToPage(state.page - 1);
                     }
                   }}
                 >
@@ -297,10 +301,7 @@ export const Searching = ({
                 <a
                   onClick={() => {
                     if (state.page < getMaxPage(usersForDisplay)) {
-                      setState({
-                        ...state,
-                        page: state.page + 1,
-                      });
+                      goToPage(state.page + 1);
                     }
                   }}
                 >
