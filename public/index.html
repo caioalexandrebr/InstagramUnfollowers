@@ -79,13 +79,49 @@
     font-size: 0.95rem;
   }
 
-  .subtitle a {
+  .credit {
+    margin: 0.3rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    opacity: 0.85;
+  }
+
+  .credit a {
     color: var(--cyan);
     text-decoration: none;
   }
 
-  .subtitle a:hover {
+  .credit a:hover {
     text-decoration: underline;
+  }
+
+  .features {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.6rem;
+  }
+
+  .features li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-deep);
+    font-weight: 600;
+  }
+
+  .features li::before {
+    content: "";
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--purple);
   }
 
   .card {
@@ -102,11 +138,6 @@
     margin: 0;
     font-size: 1.05rem;
     font-weight: 800;
-  }
-
-  .tag {
-    color: var(--pink);
-    font-weight: 700;
   }
 
   pre {
@@ -259,11 +290,24 @@
       <div>
         <h1>Instagram Unfollowers</h1>
         <p class="subtitle">
-          Fork com <span class="tag">poucos em comum</span>, temas e português.
+          Ache quem você segue e não te segue de volta, ou tem poucos seguidores em comum com você.
+        </p>
+        <p class="credit">
           Baseado em <a href="https://github.com/davidarroyo1234/InstagramUnfollowers">davidarroyo1234/InstagramUnfollowers</a>.
         </p>
       </div>
     </header>
+
+    <section class="card">
+      <h2>O que ele faz</h2>
+      <ul class="features">
+        <li>Quem não te segue de volta</li>
+        <li>Poucos em comum</li>
+        <li>Lista protegida</li>
+        <li>Deixar de seguir com pausas seguras</li>
+        <li>Roda só no seu navegador</li>
+      </ul>
+    </section>
 
     <section class="card">
       <h2>Copiar e colar no console</h2>
