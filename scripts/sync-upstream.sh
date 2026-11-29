@@ -90,7 +90,12 @@ if ! npm run build; then
 fi
 git restore public/index.html 2>/dev/null || true
 
-git push --quiet origin master
+# Plain `git push` has no GitHub login on this machine; reuse the GitHub CLI's.
+if command -v gh >/dev/null 2>&1; then
+  git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --quiet origin master
+else
+  git push --quiet origin master
+fi
 echo "master atualizado no seu fork."
 
 if [ -n "$start_branch" ] && [ "$start_branch" != "master" ]; then
