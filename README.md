@@ -3,7 +3,63 @@
 [![Maintenance](https://img.shields.io/maintenance/yes/2026)](https://github.com/davidarroyo1234/InstagramUnfollowers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[🇬🇧 English](#-english) | [🇪🇸 Español](#-español)
+> **Fork:** Portuguese (default), color themes, a "few in common" scan and per-account data.
+> Use it at **https://caioalexandrebr.github.io/InstagramUnfollowers/**. The English and Spanish
+> sections below describe the [original project](https://github.com/davidarroyo1234/InstagramUnfollowers).
+
+[🇧🇷 Português](#-português) | [🇬🇧 English](#-english) | [🇪🇸 Español](#-español)
+
+---
+
+<a name="-português"></a>
+## 🇧🇷 Português
+
+Ache quem você segue e não te segue de volta, ou tem poucos seguidores em comum com você.
+<u>Roda direto no navegador, sem baixar nem instalar nada.</u>
+
+> Este é um fork de [davidarroyo1234/InstagramUnfollowers](https://github.com/davidarroyo1234/InstagramUnfollowers)
+> com recursos a mais, listados abaixo. As seções em inglês e espanhol descrevem o projeto original.
+
+### 🚀 Como usar
+
+**Página:** https://caioalexandrebr.github.io/InstagramUnfollowers/
+
+**Pelo favorito (mais rápido)**
+1. Na página, arraste o botão **Unfollowers** para a barra de favoritos (`Ctrl + Shift + B` mostra a barra).
+2. Abra o instagram.com logado na conta e clique no favorito.
+
+**Pelo console**
+1. Na página, clique em **Copiar código**.
+2. No instagram.com, abra o console (`F12` → **Console**), cole com `Ctrl + V` e aperte `Enter`.
+3. Se o Chrome bloquear a colagem, digite o que ele pedir (como "permitir colar") e cole de novo.
+
+<img src="./assets/fork-launch.png" alt="Tela inicial no tema Dracula" />
+
+### ✨ O que este fork adiciona
+
+- 🔎 **Poucos em comum**: mostra quem você segue e que poucas (ou nenhuma) das contas que você segue também seguem. Escolha o limite de 0 a ∞, e a lista filtra na hora. Contagens baixas são conferidas nos seguidores da própria conta, porque o "Seguido por" do Instagram às vezes diz 0 errado.
+- 💾 **Continua de onde parou**: cada checagem fica salva no navegador (3 dias para quem tem até 5 em comum, 30 dias para o resto). Ao deixar de seguir alguém, as contas que dependiam dela são atualizadas sem novo scan.
+- 🐢 **Ritmo que se adapta**: as checagens aceleram sozinhas e desaceleram quando o Instagram pede para esperar. Lotes com pausa automática e botão **Parar** que guarda o que já foi checado.
+- 👥 **Várias contas**: lista protegida, análises e checagens ficam separadas por conta. A tela mostra de qual @ são os dados.
+- 🎨 **Temas**: Dracula (padrão), Original, Violeta e Grafite azul, em Configurações. Fonte Inter.
+- 🇧🇷 **Português**: idioma padrão, junto com inglês e espanhol.
+- 🖥️ **Tela acordada**: o computador não bloqueia a tela enquanto um scan ou unfollow roda (com a aba visível).
+
+<img src="./assets/fork-results.png" alt="Resultados de poucos em comum" />
+
+### 🧰 Do projeto original
+
+- Lista de quem não te segue de volta, com filtros de verificados, privados e sem foto; exporta em CSV ou JSON.
+- Lista protegida: contas que nunca são deixadas de seguir, com exportar, importar e colar usuários.
+- Deixar de seguir em fila, com pausas e parada automática se o Instagram bloquear ações.
+- Tudo roda no seu navegador, com a sua sessão. Nenhum dado vai para outro servidor.
+
+### 🛠️ Desenvolvimento
+
+- `npm install` e depois `npm run build`.
+- Como o fork está montado, como trazer as atualizações do projeto original e como funcionam temas e idiomas: [FORK.md](FORK.md).
+
+**Aviso:** esta ferramenta não é afiliada, associada nem endossada pelo Instagram. Use por sua conta e risco.
 
 ---
 
