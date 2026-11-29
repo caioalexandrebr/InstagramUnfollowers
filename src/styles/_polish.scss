@@ -5,6 +5,9 @@
 // `html .iu` weight and load last, so main.scss stays untouched.
 
 $avatar-size: 3.5rem;
+// One column width for the header, the launch screen and the scan/unfollow
+// screens, so ultrawide monitors do not spread everything apart.
+$container-width: 78rem;
 
 // ---------------------------------------------------------------------------
 // Result rows
@@ -153,7 +156,7 @@ html .iu .scan-warning-banner.scan-info-banner {
     html .iu .launch-screen {
         box-sizing: border-box;
         width: 100%;
-        max-width: 78rem;
+        max-width: $container-width;
         margin: 0 auto;
         grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 26rem);
         align-content: center;
@@ -200,5 +203,47 @@ html .iu .scan-warning-banner.scan-info-banner {
 
     html .iu .signal-card.accent {
         bottom: 2rem;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Scan and unfollow screens (both use .workspace-layout) and the header's
+// content: centered in the same column as the launch screen.
+// ---------------------------------------------------------------------------
+
+@media (min-width: 981px) {
+    html .iu .app-header-content {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: $container-width;
+        margin: 0 auto;
+    }
+
+    html .iu .workspace-layout {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: $container-width;
+        margin: 0 auto;
+        border-right: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+    }
+}
+
+// The unfollow queue's sidebar lacks the scan sidebar's classes and inherited
+// the old 24px text. Same look as the scan sidebar's filters.
+html .iu .app-sidebar > menu {
+    gap: 0.45rem;
+    font-size: 0.8rem;
+
+    > p {
+        margin: 0.25rem 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .badge {
+        margin: 0;
     }
 }
